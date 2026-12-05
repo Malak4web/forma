@@ -28,6 +28,7 @@ const memberLinks = [
   { to: '/coach', label: 'الكوتش', coach: true },
   { to: '/training', label: 'التدريب' },
   { to: '/diets', label: 'الأكل' },
+  { to: '/calories', label: 'سعرات الأكل' },
   { to: '/programs', label: 'البرامج' },
   { to: '/library', label: 'المكتبة' },
 ]
