@@ -5,6 +5,7 @@ import NotFound from './NotFound.vue'
 import MAppBar from '../mobile/MAppBar.vue'
 import { MOBILE } from '../mobile/device.js'
 import SxIcon from '../components/SxIcon.vue'
+import FormaPlayer from '../components/FormaPlayer.vue'
 import { TRAININGS, trainingBySlug, trainingDay, fmtRest, PLACE, WEEKDAYS, WD_SHORT, shortKey } from '../training/data.js'
 import { driveVideoFor } from '../training/videos.js'
 import { videoById } from '../data.js'
@@ -69,11 +70,11 @@ const dayKeyShort = (n) => {
 }
 
 /* ───── Google Drive video lightbox ───── */
-const activeVideo = ref(null) // { name, sets, reps, rest, note, preview }
+const activeVideo = ref(null) // { name, sets, reps, rest, note, stream, thumb }
 function openVideo(x) {
   const d = driveVid(x.n)
   if (!d) return
-  activeVideo.value = { name: x.n, sets: x.sets, reps: x.reps, rest: x.rest, note: x.note, preview: d.preview }
+  activeVideo.value = { name: x.n, sets: x.sets, reps: x.reps, rest: x.rest, note: x.note, stream: d.stream, thumb: d.thumb }
 }
 function closeVideo() { activeVideo.value = null }
 watch(activeVideo, (v) => { document.body.style.overflow = v ? 'hidden' : '' })
@@ -260,7 +261,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
             <button type="button" class="sx-vx" aria-label="قفل الفيديو" @click="closeVideo">✕</button>
           </header>
           <div class="sx-vframe">
-            <iframe :src="activeVideo.preview" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
+            <FormaPlayer :src="activeVideo.stream" :poster="activeVideo.thumb" />
           </div>
           <p v-if="activeVideo.note" class="sx-vnote">{{ activeVideo.note }}</p>
         </div>

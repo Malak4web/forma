@@ -2,9 +2,10 @@
 import { computed, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import ReelCard from '../components/ReelCard.vue'
+import FormaPlayer from '../components/FormaPlayer.vue'
 import NotFound from './NotFound.vue'
 import { videoById, videos, programs, categories, fmt } from '../data.js'
-import { isDirectVideo, embedUrl } from '../video.js'
+import { playableUrl, embedUrl } from '../video.js'
 import { ui } from '../stores/app.js'
 
 const route = useRoute()
@@ -24,7 +25,7 @@ const playing = ref(false)
       <div class="grid">
         <div class="player">
           <template v-if="playing && v.video">
-            <video v-if="isDirectVideo(v.video)" :src="v.video" :poster="v.img" autoplay muted controls playsinline class="vid"></video>
+            <FormaPlayer v-if="playableUrl(v.video)" :src="playableUrl(v.video)" :poster="v.img" class="vid" />
             <iframe v-else :src="embedUrl(v.video)" class="vid" allow="autoplay; fullscreen" allowfullscreen></iframe>
           </template>
           <template v-else>

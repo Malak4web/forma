@@ -3,9 +3,10 @@ import { ref, computed, watchEffect, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import MAppBar from './MAppBar.vue'
 import MSeg from './MSeg.vue'
+import FormaPlayer from '../components/FormaPlayer.vue'
 import NotFound from '../pages/NotFound.vue'
 import { videoById, programs, categories } from '../data.js'
-import { isDirectVideo, embedUrl } from '../video.js'
+import { playableUrl, embedUrl } from '../video.js'
 
 const route = useRoute()
 const v = computed(() => videoById(route.params.id))
@@ -52,7 +53,7 @@ const total = computed(() => (timer.value?.phase === 'rest' ? REST.value : WORK.
   <div v-else class="ex">
     <div class="media">
       <template v-if="playing && v.video">
-        <video v-if="isDirectVideo(v.video)" :src="v.video" :poster="v.img" autoplay muted controls playsinline class="mvid"></video>
+        <FormaPlayer v-if="playableUrl(v.video)" :src="playableUrl(v.video)" :poster="v.img" class="mvid" />
         <iframe v-else :src="embedUrl(v.video)" class="mvid" allow="autoplay; fullscreen" allowfullscreen></iframe>
       </template>
       <img v-else :src="v.img" :alt="v.title" />

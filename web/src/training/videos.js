@@ -1,6 +1,6 @@
 // Google Drive video IDs for FORMA training system exercises.
-// Hosted directly on Google Drive and embedded via /file/d/<id>/preview.
-import { drivePreview, driveThumb } from '../video.js'
+// Hosted directly on Google Drive and streamed in FORMA's looping player.
+import { driveStream, driveThumb } from '../video.js'
 
 export const DRIVE_VIDEOS = {
   'Arm Circles': '1JHJTqMR5luvv2GZa2A9f8J0jyB2K6nZW',
@@ -71,7 +71,7 @@ export function driveVideoFor(name) {
   if (!id) return null
   return {
     id,
-    preview: drivePreview(id),
+    stream: driveStream(id),
     thumb: driveThumb(id, 320),
   }
 }
