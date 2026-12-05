@@ -17,7 +17,10 @@ import SocialLinks from './SocialLinks.vue'
         <RouterLink to="/training">أنظمة التدريب</RouterLink>
         <RouterLink to="/diets">أنظمة الأكل</RouterLink>
         <RouterLink to="/calculator">احسب سعراتك</RouterLink>
+        <RouterLink to="/calories">دليل سعرات الأكل المصري</RouterLink>
+        <RouterLink to="/tools">حاسبات اللياقة (بروتين · دهون · BMI)</RouterLink>
         <RouterLink to="/pricing">الباقات</RouterLink>
+        <RouterLink to="/about">عن فورمة</RouterLink>
       </nav>
       <SocialLinks title="تابعنا" class="col-s" />
     </div>

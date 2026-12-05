@@ -16,4 +16,10 @@ return [
     */
     'gsc_verification' => env('GSC_VERIFICATION', ''),
 
+    /*
+    | IndexNow key for instant Bing / ChatGPT Search / Yandex indexing.
+    | Served publicly at /{key}.txt.
+    */
+    'indexnow_key' => env('INDEXNOW_KEY', 'forma8a0f8250a7c842acb99c6940e731dab2'),
+
 ];

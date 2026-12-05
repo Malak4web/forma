@@ -180,6 +180,45 @@ class SeoCatalog
                 'h1' => 'باقات فورمة والأسعار',
                 'body' => 'ابدأ ببلاش أو افتح كل البرامج والمتابعة بالاشتراك الشهري أو تحدّي 30 يوم.',
             ],
+            '/calories' => [
+                'title' => 'دليل سعرات الأكل المصري وحاسبة الوجبات (44 أكلة) | فورمة',
+                'description' => 'ابحث عن سعرات أي أكلة مصرية أو عادية (كشري، حواوشي، فول، طعمية، عيش بلدي، فراخ، كنافة...) واحسب مجموع وجبتك (سعرات، بروتين، كارب، دهون، ووقت الحرق) في ثانية.',
+                'h1' => 'دليل سعرات الأكل المصري وحاسبة الوجبات',
+                'body' => 'بحث فوري عن 44 أكلة ومشروب مصري وعادي مع السعرات والماكروز والبديل الأصح وحاسبة تجميع الطبق.',
+                'extra_ld' => [
+                    '@type' => 'WebApplication',
+                    'name' => 'حاسبة سعرات الأكل المصري — فورمة',
+                    'applicationCategory' => 'HealthApplication',
+                    'operatingSystem' => 'All',
+                    'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EGP'],
+                    'inLanguage' => 'ar-EG',
+                ],
+            ],
+            '/tools' => [
+                'title' => 'حاسبات اللياقة المجانية (بروتين، نسبة دهون، BMI، مية) | فورمة',
+                'description' => 'حاسبات مجانية سريعة من فورمة: احتياج البروتين اليومي، نسبة الدهون في الجسم (US Navy)، الوزن المثالي والـ BMI، واحتياج المية اليومي.',
+                'h1' => 'حاسبات اللياقة المجانية — فورمة',
+                'body' => 'احسب احتياجك اليومي من البروتين ونسبة الدهون والوزن المثالي والمية في ثواني.',
+                'extra_ld' => [
+                    '@type' => 'WebApplication',
+                    'name' => 'حاسبات اللياقة — فورمة',
+                    'applicationCategory' => 'HealthApplication',
+                    'operatingSystem' => 'All',
+                    'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EGP'],
+                    'inLanguage' => 'ar-EG',
+                ],
+            ],
+            '/about' => [
+                'title' => 'عن فورمة (FORMA) ومنهجية الحسابات | فورمة',
+                'description' => 'مين فورمة والكوتش المقنّع؟ منصة تدريب وتغذية أونلاين مصرية — منهجية حساب السعرات (Mifflin-St Jeor) ونسبة الدهون (US Navy) وإخلاء المسؤولية الطبي.',
+                'h1' => 'عن فورمة (FORMA) والكوتش المقنّع',
+                'body' => 'منصة تدريب وتغذية أونلاين مصرية بتقدّم برامج تمرين وأنظمة أكل وحاسبات مجانية بشفافية ومنهجية علمية.',
+                'extra_ld' => [
+                    '@type' => 'AboutPage',
+                    'name' => 'عن فورمة (FORMA)',
+                    'inLanguage' => 'ar-EG',
+                ],
+            ],
         ];
 
         if (isset($static[$path])) {
@@ -243,6 +282,21 @@ class SeoCatalog
                 'publisher' => ['@id' => $base.'/#organization'],
                 'mainEntityOfPage' => $meta['canonical'],
             ];
+            $meta['graph'][] = [
+                '@type' => 'FAQPage',
+                'mainEntity' => [
+                    [
+                        '@type' => 'Question',
+                        'name' => "إيه هو نظام {$d['name']}؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $d['tagline']],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => "إزاي أظبط كميات نظام {$d['name']} على سعراتي؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "تقدر تحسب سعراتك اليومية مجانًا من حاسبة فورمة ({$base}/calculator) وخطة الـ 30 يوم في نظام {$d['name']} هتتظبط تلقائيًا على احتياجك."],
+                    ],
+                ],
+            ];
 
             return $meta;
         }
@@ -263,6 +317,83 @@ class SeoCatalog
                 'description' => $meta['description'],
                 'inLanguage' => 'ar-EG',
                 'image' => $meta['image'],
+            ];
+            $meta['graph'][] = [
+                '@type' => 'FAQPage',
+                'mainEntity' => [
+                    [
+                        '@type' => 'Question',
+                        'name' => "نظام {$t['name']} كام يوم في الأسبوع؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "{$t['days']} أيام في الأسبوع، والتمرينة الواحدة بتاخد {$t['minutes']} دقيقة تقريبًا ({$t['place']})."],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => "هل نظام {$t['name']} مناسب لمستواي؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "المستوى المقترح لنظام {$t['name']} هو: {$t['level']}. {$t['tagline']}"],
+                    ],
+                ],
+            ];
+
+            return $meta;
+        }
+
+        // /calories/{slug}
+        if ($first === 'calories' && count($seg) === 2 && isset(FoodsCatalog::ITEMS[$seg[1]])) {
+            $f = FoodsCatalog::ITEMS[$seg[1]];
+            $walk = max(3, (int) round($f['kcal'] / 4.5));
+            $run = max(2, (int) round($f['kcal'] / 11));
+            $meta['title'] = "سعرات {$f['name']} ({$f['en']}) — {$f['kcal']} سعرة | فورمة";
+            $meta['description'] = "كام سعرة في {$f['name']}؟ {$f['unit']} فيها حوالي {$f['kcal']} سعرة حرارية، {$f['p']} جم بروتين، {$f['c']} جم كارب، {$f['f']} جم دهون، وتحتاج ~{$walk} دقيقة مشي أو {$run} دقيقة جري لحرقها. البديل الأصح: {$f['swap']}.";
+            $meta['og_type'] = 'article';
+            $meta['image'] = $base.'/img/banners/calculator-960.webp';
+            $meta['h1'] = "سعرات {$f['name']} ({$f['en']})";
+            $meta['body'] = $meta['description'];
+            $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['دليل سعرات الأكل', '/calories'], [$f['name'], $path]]);
+            $meta['graph'][] = [
+                '@type' => 'NutritionInformation',
+                'name' => $f['name'],
+                'servingSize' => $f['unit'],
+                'calories' => "{$f['kcal']} calories",
+                'proteinContent' => "{$f['p']} g",
+                'carbohydrateContent' => "{$f['c']} g",
+                'fatContent' => "{$f['f']} g",
+            ];
+            $meta['graph'][] = [
+                '@type' => 'FAQPage',
+                'mainEntity' => [
+                    [
+                        '@type' => 'Question',
+                        'name' => "كام سعرة في {$f['name']}؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "{$f['unit']} من {$f['name']} فيها حوالي {$f['kcal']} سعرة حرارية ({$f['p']} جم بروتين، {$f['c']} جم كارب، {$f['f']} جم دهون) تقريبًا."],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => "محتاج كام دقيقة مشي أو جري لحرق {$f['name']}؟",
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "لشخص وزنه ~80 كجم: حوالي {$walk} دقيقة مشي أو {$run} دقيقة جري تقريبًا. والبديل الأصح: {$f['swap']}."],
+                    ],
+                ],
+            ];
+
+            return $meta;
+        }
+
+        // /tools/{slug}
+        if ($first === 'tools' && count($seg) === 2 && isset(FoodsCatalog::TOOLS[$seg[1]])) {
+            $tl = FoodsCatalog::TOOLS[$seg[1]];
+            $meta['title'] = "{$tl['name']} | فورمة";
+            $meta['description'] = $tl['desc'];
+            $meta['image'] = $base.'/img/banners/challenge-960.webp';
+            $meta['h1'] = $tl['name'];
+            $meta['body'] = $tl['desc'];
+            $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['الحاسبات', '/tools'], [$tl['name'], $path]]);
+            $meta['graph'][] = [
+                '@type' => 'WebApplication',
+                'name' => $tl['name'],
+                'description' => $tl['desc'],
+                'applicationCategory' => 'HealthApplication',
+                'operatingSystem' => 'All',
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EGP'],
+                'inLanguage' => 'ar-EG',
             ];
 
             return $meta;
@@ -301,6 +432,24 @@ class SeoCatalog
                         ], $ex->tips, array_keys($ex->tips));
                     }
                     $meta['graph'][] = $howTo;
+                    if (! empty($ex->video_url)) {
+                        $contentUrl = $ex->video_url;
+                        if (preg_match('/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/', $contentUrl, $gm)) {
+                            $contentUrl = "{$base}/api/media/drive/{$gm[1]}";
+                        } elseif (str_starts_with($contentUrl, '/')) {
+                            $contentUrl = $base.$contentUrl;
+                        }
+                        $meta['graph'][] = [
+                            '@type' => 'VideoObject',
+                            'name' => "{$ex->title} — {$ex->hook}",
+                            'description' => $meta['description'],
+                            'thumbnailUrl' => $meta['image'],
+                            'uploadDate' => ($ex->updated_at ?? now())->toIso8601String(),
+                            'duration' => 'PT'.max(10, (int) ($ex->seconds ?: 25)).'S',
+                            'contentUrl' => $contentUrl,
+                            'inLanguage' => 'ar-EG',
+                        ];
+                    }
 
                     return $meta;
                 }

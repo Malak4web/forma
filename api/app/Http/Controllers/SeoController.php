@@ -6,6 +6,7 @@ use App\Models\Exercise;
 use App\Models\Plan;
 use App\Models\Program;
 use App\Models\Setting;
+use App\Support\FoodsCatalog;
 use App\Support\SeoCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -86,8 +87,11 @@ class SeoController extends Controller
                 .'<a href="'.$e($base).'/library">مكتبة التمارين</a> · '
                 .'<a href="'.$e($base).'/training">أنظمة التدريب</a> · '
                 .'<a href="'.$e($base).'/diets">أنظمة الأكل</a> · '
+                .'<a href="'.$e($base).'/calories">دليل سعرات الأكل المصري</a> · '
+                .'<a href="'.$e($base).'/tools">حاسبات اللياقة</a> · '
                 .'<a href="'.$e($base).'/calculator">حاسبة السعرات</a> · '
-                .'<a href="'.$e($base).'/pricing">الباقات</a></nav>'
+                .'<a href="'.$e($base).'/pricing">الباقات</a> · '
+                .'<a href="'.$e($base).'/about">عن فورمة</a></nav>'
                 .'</main></noscript>';
             $html = preg_replace('/<div id="app"><\/div>/i', '<div id="app"></div>'.$noscript, $html, 1) ?? $html;
         }
@@ -164,8 +168,11 @@ class SeoController extends Controller
             ['loc' => $base.'/training', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.9'],
             ['loc' => $base.'/diets', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.9'],
             ['loc' => $base.'/library', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['loc' => $base.'/calories', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['loc' => $base.'/tools', 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.85'],
             ['loc' => $base.'/calculator', 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.9'],
             ['loc' => $base.'/pricing', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $base.'/about', 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
 
         foreach (array_keys(SeoCatalog::DIETS) as $slug) {
@@ -174,6 +181,14 @@ class SeoController extends Controller
 
         foreach (array_keys(SeoCatalog::TRAININGS) as $slug) {
             $urls[] = ['loc' => "{$base}/training/{$slug}", 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.8'];
+        }
+
+        foreach (array_keys(FoodsCatalog::ITEMS) as $slug) {
+            $urls[] = ['loc' => "{$base}/calories/{$slug}", 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.8'];
+        }
+
+        foreach (array_keys(FoodsCatalog::TOOLS) as $slug) {
+            $urls[] = ['loc' => "{$base}/tools/{$slug}", 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.8'];
         }
 
         try {
@@ -231,7 +246,10 @@ class SeoController extends Controller
             "- [مكتبة التمارين بالفيديو]({$base}/library): فيديوهات قصيرة وشرح للأداء الصحيح والعضلات المستهدفة.",
             "- [أنظمة التدريب — 11 نظام]({$base}/training): جداول 4 أسابيع مفصّلة بفيديو لكل تمرين.",
             "- [أنظمة الأكل — 11 نظام]({$base}/diets): خطط 30 يوم بالمسموح والممنوع وقائمة المشتريات.",
+            "- [دليل سعرات الأكل المصري وحاسبة الوجبات]({$base}/calories): 44 أكلة ومشروب مصري وعادي بسعراتها والماكروز والبديل الأصح وحاسبة تجميع الطبق.",
+            "- [حاسبات اللياقة المجانية]({$base}/tools): حاسبة البروتين، نسبة الدهون (US Navy)، الوزن المثالي والـ BMI، والمية اليومية.",
             "- [الباقات والأسعار]({$base}/pricing): باقة مجانية + تحدّي 30 يوم + فورمة PRO.",
+            "- [عن فورمة ومنهجية الحسابات]({$base}/about): معادلة Mifflin-St Jeor، US Navy، وإخلاء المسؤولية الطبي.",
             '',
             '## أنظمة الأكل (11 نظام)',
         ];
@@ -297,6 +315,12 @@ class SeoController extends Controller
         }
 
         $lines[] = '';
+        $lines[] = '## دليل سعرات الأكل المصري (عيّنة)';
+        foreach (FoodsCatalog::ITEMS as $slug => $f) {
+            $lines[] = "- [{$f['name']} ({$f['en']})]({$base}/calories/{$slug}): {$f['unit']} = {$f['kcal']} سعرة ({$f['p']}g بروتين · {$f['c']}g كارب · {$f['f']}g دهون).";
+        }
+
+        $lines[] = '';
         $lines[] = '## الأسئلة الشائعة (FAQ)';
         foreach (SeoCatalog::FAQS as $f) {
             $lines[] = "- **{$f['q']}** {$f['a']}";
@@ -305,6 +329,16 @@ class SeoController extends Controller
         return response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
             'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    public function indexNowKey(string $key): Response
+    {
+        abort_unless($key === (string) config('forma.indexnow_key'), 404);
+
+        return response($key, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 }

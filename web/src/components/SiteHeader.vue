@@ -17,6 +17,7 @@ const guestLinks = [
   { to: '/programs', label: 'البرامج' },
   { to: '/training', label: 'أنظمة التدريب' },
   { to: '/diets', label: 'أنظمة الأكل' },
+  { to: '/calories', label: 'سعرات الأكل' },
   { to: '/calculator', label: 'احسب سعراتك' },
   { to: '/pricing', label: 'الباقات' },
 ]
@@ -82,6 +83,8 @@ function back() {
     <nav class="sheet-list">
       <RouterLink to="/training"><span>🏋️</span>أنظمة التدريب · برامج 4 أسابيع</RouterLink>
       <RouterLink to="/diets"><span>🥑</span>أنظمة الأكل · خطط 30 يوم</RouterLink>
+      <RouterLink to="/calories"><span>🍽️</span>دليل سعرات الأكل المصري وحاسبة الطبق</RouterLink>
+      <RouterLink to="/tools"><span>🧮</span>حاسبات البروتين ونسبة الدهون والـ BMI</RouterLink>
       <RouterLink to="/calculator"><span>🔥</span>احسب سعراتك وخد نظامك ببلاش</RouterLink>
       <RouterLink to="/pricing"><span>⭐</span>الباقات والأسعار</RouterLink>
       <RouterLink to="/programs"><span>📅</span>كل البرامج</RouterLink>
