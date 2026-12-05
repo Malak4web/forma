@@ -9,10 +9,20 @@ import FormaPlayer from '../components/FormaPlayer.vue'
 import { TRAININGS, trainingBySlug, trainingDay, fmtRest, PLACE, WEEKDAYS, WD_SHORT, shortKey } from '../training/data.js'
 import { driveVideoFor } from '../training/videos.js'
 import { videoById } from '../data.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const t = computed(() => trainingBySlug(route.params.slug))
-watchEffect(() => { if (t.value) document.title = `نظام ${t.value.name} (${t.value.en}) — برنامج 4 أسابيع | فورمة` })
+watchEffect(() => {
+  if (!t.value) return
+  applySeo({
+    title: `نظام ${t.value.name} (${t.value.en}) — برنامج 4 أسابيع بالفيديو`,
+    description: `${t.value.tagline} ${t.value.daysPerWeek} أيام في الأسبوع · ${t.value.minutes} دقيقة · مستوى ${t.value.level} (${PLACE[t.value.place]}) مع فيديو شرح لكل تمرين.`,
+    path: `/training/${t.value.slug}`,
+    image: '/img/banners/challenge-960.webp',
+    type: 'article',
+  })
+})
 
 /* ───── 4-week program: week tabs + 7-day row + selected day ───── */
 const TOTAL = 28

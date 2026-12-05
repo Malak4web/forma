@@ -7,10 +7,20 @@ import SxIcon from '../components/SxIcon.vue'
 import { MOBILE } from '../mobile/device.js'
 import { DIETS, dietBySlug, dietDay, CYCLE_LABEL } from '../diets/data.js'
 import { store } from '../stores/app.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const d = computed(() => dietBySlug(route.params.slug))
-watchEffect(() => { if (d.value) document.title = `نظام ${d.value.name} (${d.value.en}) — خطة 30 يوم | فورمة` })
+watchEffect(() => {
+  if (!d.value) return
+  applySeo({
+    title: `نظام ${d.value.name} (${d.value.en}) — خطة 30 يوم`,
+    description: `${d.value.tagline} خطة 30 يوم عملية بالمسموح والممنوع وقائمة المشتريات متظبطة على سعراتك.`,
+    path: `/diets/${d.value.slug}`,
+    image: '/img/banners/calculator-960.webp',
+    type: 'article',
+  })
+})
 
 /* ───── 30-day plan: week tabs + 7-day row + selected day ───── */
 const week = ref(1)

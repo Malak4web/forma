@@ -7,10 +7,20 @@ import FormaPlayer from '../components/FormaPlayer.vue'
 import NotFound from '../pages/NotFound.vue'
 import { videoById, programs, categories } from '../data.js'
 import { playableUrl, embedUrl } from '../video.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const v = computed(() => videoById(route.params.id))
-watchEffect(() => { if (v.value) document.title = `${v.value.title} — ${v.value.ar} | فورمة` })
+watchEffect(() => {
+  if (!v.value) return
+  applySeo({
+    title: `${v.value.title} — ${v.value.ar}`,
+    description: [v.value.ar, v.value.muscles ? `العضلات: ${v.value.muscles}` : '', v.value.level ? `المستوى: ${v.value.level}` : ''].filter(Boolean).join(' · '),
+    path: `/library/${v.value.id}`,
+    image: v.value.img,
+    type: 'video.other',
+  })
+})
 const catLabel = computed(() => categories.find((c) => c.id === v.value?.cat)?.label)
 const inPrograms = computed(() => programs.filter((p) => p.weeks.some((w) => w.pool.includes(v.value?.id))))
 const tab = ref('how')

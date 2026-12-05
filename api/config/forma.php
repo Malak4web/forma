@@ -10,4 +10,10 @@ return [
     */
     'admin_claim_hash' => env('ADMIN_CLAIM_HASH', '66d8a34e44b21dfbf705474d65c954803f9c9bcaf45bd4c0ed4bc1a5fdfe7bce'),
 
+    /*
+    | Optional Google Search Console HTML meta tag verification code.
+    | Set GSC_VERIFICATION in .env (the "content" attribute value only).
+    */
+    'gsc_verification' => env('GSC_VERIFICATION', ''),
+
 ];

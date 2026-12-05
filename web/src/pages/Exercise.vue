@@ -7,10 +7,21 @@ import NotFound from './NotFound.vue'
 import { videoById, videos, programs, categories, fmt } from '../data.js'
 import { playableUrl, embedUrl } from '../video.js'
 import { ui } from '../stores/app.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const v = computed(() => videoById(route.params.id))
-watchEffect(() => { if (v.value) { document.title = `${v.value.title} — ${v.value.ar} | فورمة`; ui.title = v.value.title } })
+watchEffect(() => {
+  if (!v.value) return
+  applySeo({
+    title: `${v.value.title} — ${v.value.ar}`,
+    description: [v.value.ar, v.value.muscles ? `العضلات: ${v.value.muscles}` : '', v.value.level ? `المستوى: ${v.value.level}` : '', 'شرح بالفيديو مع الجولات والراحة ونصايح الأداء الصحيح.'].filter(Boolean).join(' · '),
+    path: `/library/${v.value.id}`,
+    image: v.value.img,
+    type: 'video.other',
+  })
+  ui.title = v.value.title
+})
 const related = computed(() => videos.filter((x) => x.cat === v.value?.cat && x.id !== v.value?.id).slice(0, 4))
 const inPrograms = computed(() => programs.filter((p) => p.weeks.some((w) => w.pool.includes(v.value?.id))))
 const catLabel = computed(() => categories.find((c) => c.id === v.value?.cat)?.label)

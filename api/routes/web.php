@@ -1,16 +1,11 @@
 <?php
 
+use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
 
-Route::fallback(function () {
-    if (request()->is('api/*')) {
-        return response()->json(['message' => 'Not found'], 404);
-    }
+Route::get('/robots.txt', [SeoController::class, 'robots']);
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
+Route::get('/llms.txt', [SeoController::class, 'llms']);
+Route::get('/llms-full.txt', [SeoController::class, 'llmsFull']);
 
-    $spa = public_path('index.html');
-    if (is_file($spa)) {
-        return response()->file($spa);
-    }
-
-    return view('welcome');
-});
+Route::fallback([SeoController::class, 'spa']);
