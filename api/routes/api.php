@@ -20,6 +20,7 @@ use App\Http\Controllers\AdminClaimController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CoachController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\DriveMediaController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\OrderController;
@@ -32,6 +33,7 @@ Route::get('csrf', [AuthController::class, 'csrf']);
 
 // public
 Route::get('content', [ContentController::class, 'index']);
+Route::get('media/drive/{id}', DriveMediaController::class)->where('id', '[A-Za-z0-9_-]{20,60}');
 Route::get('media/{folder}/{file}', function (string $folder, string $file) {
     $path = $folder.'/'.basename($file);
     $disk = Storage::disk('public');

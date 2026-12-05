@@ -1,7 +1,7 @@
 // Shared video URL helpers (direct files, Google Drive, YouTube, Vimeo).
 
 export const isDirectVideo = (url) =>
-  /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') || (url || '').startsWith('/api/media/videos/')
+  /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') || (url || '').startsWith('/api/media/')
 
 export function driveId(url) {
   if (!url) return ''
@@ -11,8 +11,7 @@ export function driveId(url) {
   return m ? m[1] : ''
 }
 
-export const driveStream = (id) =>
-  id ? `https://drive.usercontent.google.com/download?id=${id}&export=download` : ''
+export const driveStream = (id) => (id ? `/api/media/drive/${id}` : '')
 export const driveThumb = (id, width = 320) =>
   id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${width}` : ''
 
