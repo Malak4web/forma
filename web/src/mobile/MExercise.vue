@@ -5,6 +5,7 @@ import MAppBar from './MAppBar.vue'
 import MSeg from './MSeg.vue'
 import NotFound from '../pages/NotFound.vue'
 import { videoById, programs, categories } from '../data.js'
+import { isDirectVideo, embedUrl } from '../video.js'
 
 const route = useRoute()
 const v = computed(() => videoById(route.params.id))
@@ -23,15 +24,6 @@ const ROUNDS = computed(() => v.value?.sets || 3)
 const WORK = computed(() => v.value?.work || 40)
 const REST = computed(() => v.value?.rest ?? 20)
 const playing = ref(false)
-const isDirectVideo = (url) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') || (url || '').startsWith('/api/media/videos/')
-function embedUrl(url) {
-  if (!url) return ''
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&rel=0`
-  const vm = url.match(/vimeo\.com\/(\d+)/)
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1&muted=1`
-  return url
-}
 const timer = ref(null) // { round, phase: 'work'|'rest'|'done', left }
 let t, deadline, pausedLeft = 0
 const paused = ref(false)

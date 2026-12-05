@@ -247,14 +247,31 @@
 .sx-exs li { counter-increment: ex; display: grid; grid-template-columns: 22px auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #1e1e1e; }
 .sx-exs li:last-child { border-bottom: 0; }
 .sx-exs li::before { content: counter(ex); font-family: var(--f-num); font-size: 1.6rem; color: var(--orange); line-height: 1; }
-.sx-thumb { position: relative; display: block; width: 48px; height: 62px; border-radius: 4px; overflow: hidden; background: #1a1a1a; border: 1.5px solid #333; }
-.sx-thumb:hover { border-color: var(--orange); }
-.sx-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.sx-thumb svg { position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.9)); }
+.sx-thumb { position: relative; display: block; width: 48px; height: 62px; padding: 0; border-radius: 4px; overflow: hidden; background: #1a1a1a; border: 1.5px solid #333; cursor: pointer; }
+.sx-thumb:hover, .sx-thumb:focus-visible { border-color: var(--orange); outline: none; }
+.sx-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sx-thumb svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; color: #fff; filter: drop-shadow(0 1px 4px rgba(0,0,0,.95)); transition: transform .15s, color .15s; }
+.sx-thumb:hover svg { transform: scale(1.12); color: var(--orange); }
 .sx-thumb-none { width: 0; }
 .sx-ex { display: grid; gap: 2px; min-width: 0; }
 .sx-ex b { font-weight: 800; font-size: 1.02rem; direction: ltr; unicode-bidi: isolate; text-align: right; }
+.sx-ex-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; text-align: right; color: inherit; cursor: pointer; justify-self: start; }
+.sx-ex-btn:hover b, .sx-ex-btn:focus-visible b { color: var(--orange); }
+.sx-ex-btn:focus-visible { outline: none; }
 .sx-ex small { font-size: .78rem; color: var(--sx-soft); line-height: 1.6; }
+
+/* Google Drive video lightbox */
+.sx-vmodal { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .86); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; }
+.sx-vbox { width: min(400px, 100%); max-height: 92dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #0a0a0a; border: 2px solid #fff; border-radius: 6px; box-shadow: 8px 8px 0 var(--orange); overflow: hidden; }
+.sx-vh { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 2px solid #222; }
+.sx-vh > div { display: grid; gap: 2px; min-width: 0; }
+.sx-vh b { font-family: var(--f-num); font-size: 1.55rem; line-height: 1; letter-spacing: .04em; direction: ltr; unicode-bidi: isolate; text-align: right; color: #fff; }
+.sx-vh small { font-size: .78rem; font-weight: 800; color: var(--amber); }
+.sx-vx { flex: none; width: 38px; height: 38px; border-radius: 8px; border: 1.5px solid #333; background: #141414; color: #fff; font-size: 1.1rem; font-weight: 900; display: grid; place-items: center; cursor: pointer; }
+.sx-vx:hover { border-color: var(--orange); color: var(--orange); }
+.sx-vframe { position: relative; aspect-ratio: 9 / 16; max-height: 70dvh; width: 100%; background: #000; }
+.sx-vframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.sx-vnote { padding: 10px 14px; font-size: .84rem; color: var(--sx-soft); border-top: 1px solid #222; line-height: 1.6; }
 .sx-sr { display: grid; justify-items: end; gap: 4px; text-align: end; }
 .sx-sr .v { font-family: var(--f-num); direction: ltr; unicode-bidi: isolate; font-size: 1.4rem; line-height: 1; background: var(--orange); color: #0a0a0a; padding: 4px 9px 2px; transform: skewX(-8deg); }
 .sx-sr .v.txt { font-family: var(--f-body); font-size: .8rem; font-weight: 900; padding: 4px 9px; }

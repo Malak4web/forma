@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import ReelCard from '../components/ReelCard.vue'
 import NotFound from './NotFound.vue'
 import { videoById, videos, programs, categories, fmt } from '../data.js'
+import { isDirectVideo, embedUrl } from '../video.js'
 import { ui } from '../stores/app.js'
 
 const route = useRoute()
@@ -13,16 +14,6 @@ const related = computed(() => videos.filter((x) => x.cat === v.value?.cat && x.
 const inPrograms = computed(() => programs.filter((p) => p.weeks.some((w) => w.pool.includes(v.value?.id))))
 const catLabel = computed(() => categories.find((c) => c.id === v.value?.cat)?.label)
 const playing = ref(false)
-
-const isDirectVideo = (url) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') || (url || '').startsWith('/api/media/videos/')
-function embedUrl(url) {
-  if (!url) return ''
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&rel=0`
-  const vm = url.match(/vimeo\.com\/(\d+)/)
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1&muted=1`
-  return url
-}
 </script>
 
 <template>

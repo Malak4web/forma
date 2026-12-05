@@ -37,11 +37,20 @@ class ContentSeeder extends Seeder
             ['sleep', 'Sleep after eating', 'اتغدّيت ونمت؟ بص جوّاك', 'body', 26, null, null, null],
             ['coffee', 'Coffee at night', 'قهوة بالليل؟ بص جوّاك', 'body', 24, null, null, null],
         ];
+        $driveVideos = [
+            'squat' => 'https://drive.google.com/file/d/1rF4kXOaF1E1weuBrO7M0yzev8gMFCmXR/view',
+            'bridge' => 'https://drive.google.com/file/d/1gHfyPO3GRMYx7OfeHyGCM_IW607ibsQF/view',
+            'wallsit' => 'https://drive.google.com/file/d/1HXtUy1mT5iGfq5rKKiqJ_4AgiJjYEru2/view',
+            'jacks' => 'https://drive.google.com/file/d/1cJjqM3YlXkpmo1AVPl1CHragdKiwZvGM/view',
+        ];
         foreach ($exercises as $i => [$slug, $title, $hook, $cat, $sec, $level, $muscles, $tips]) {
-            Exercise::withTrashed()->updateOrCreate(['slug' => $slug], [
+            $exercise = Exercise::withTrashed()->updateOrCreate(['slug' => $slug], [
                 'title' => $title, 'hook' => $hook, 'category' => $cat, 'seconds' => $sec, 'level' => $level,
                 'muscles' => $muscles, 'tips' => $tips, 'thumb' => $t($slug), 'is_home' => ! in_array($cat, ['food', 'body']), 'sort' => $i,
             ]);
+            if (empty($exercise->video_url) && isset($driveVideos[$slug])) {
+                $exercise->update(['video_url' => $driveVideos[$slug]]);
+            }
         }
 
         $programs = [
