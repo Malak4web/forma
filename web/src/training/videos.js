@@ -8,7 +8,7 @@ export const DRIVE_VIDEOS = {
   'Back Extension': '16Zcl62RRx_nMBR67-CqS0xBJxRL8kehr',
   'Barbell Curl': '1G6ud6CwKvG31qxuEarjWlmYXx5qZQ3o9',
   'Barbell Row': '1MzCPcgAM9FlrhCX_LQ43mnAk1ehs_skW',
-  'Bench Press': '1gtGUFw7mTHccHHd3IofivB8dUg9pwSh4',
+  'Bench Press': '1tpoLX2WCo0bGyWusk9X4leYLGX2Uxkkg',
   'Box Step-Up': '1vHB39EvIu-PBa17GKx3jrzjENfr2F4aj',
   'Bulgarian Split Squat': '1x1KwqRr-wcp3jolrIXg-qr8gaTttPOMb',
   'Cable Fly': '1DImE44iWIhro5e6kgyqYSvSRlohMfy9s',
