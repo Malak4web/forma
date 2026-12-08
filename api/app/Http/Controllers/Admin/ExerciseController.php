@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Exercise;
+use App\Models\Setting;
+use App\Services\YouTubeSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -35,7 +37,20 @@ class ExerciseController extends Controller
             ->get()
             ->map->toAdmin();
 
-        return response()->json(['data' => $items]);
+        return response()->json([
+            'data' => $items,
+            'last_youtube_sync' => Setting::get('youtube.last_sync_at'),
+        ]);
+    }
+
+    public function syncYouTube(Request $request, YouTubeSyncService $sync): JsonResponse
+    {
+        $stats = $sync->sync($request->boolean('full', false));
+
+        return response()->json([
+            'stats' => $stats,
+            'last_youtube_sync' => Setting::get('youtube.last_sync_at'),
+        ]);
     }
 
     public function store(Request $request): JsonResponse

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Exercise;
 use App\Models\Plan;
 use App\Models\Program;
+use App\Support\DriveExerciseCatalog;
 use Illuminate\Database\Seeder;
 
 /**
@@ -37,20 +38,53 @@ class ContentSeeder extends Seeder
             ['sleep', 'Sleep after eating', 'اتغدّيت ونمت؟ بص جوّاك', 'body', 26, null, null, null],
             ['coffee', 'Coffee at night', 'قهوة بالليل؟ بص جوّاك', 'body', 24, null, null, null],
         ];
-        $driveVideos = [
-            'squat' => 'https://drive.google.com/file/d/1rF4kXOaF1E1weuBrO7M0yzev8gMFCmXR/view',
-            'bridge' => 'https://drive.google.com/file/d/1gHfyPO3GRMYx7OfeHyGCM_IW607ibsQF/view',
-            'wallsit' => 'https://drive.google.com/file/d/1HXtUy1mT5iGfq5rKKiqJ_4AgiJjYEru2/view',
-            'jacks' => 'https://drive.google.com/file/d/1cJjqM3YlXkpmo1AVPl1CHragdKiwZvGM/view',
-        ];
+        $driveBySlug = collect(DriveExerciseCatalog::all())->keyBy('slug');
+        $ytBySlug = DriveExerciseCatalog::HOMEPAGE_YOUTUBE_IDS;
+
         foreach ($exercises as $i => [$slug, $title, $hook, $cat, $sec, $level, $muscles, $tips]) {
             $exercise = Exercise::withTrashed()->updateOrCreate(['slug' => $slug], [
                 'title' => $title, 'hook' => $hook, 'category' => $cat, 'seconds' => $sec, 'level' => $level,
                 'muscles' => $muscles, 'tips' => $tips, 'thumb' => $t($slug), 'is_home' => ! in_array($cat, ['food', 'body']), 'sort' => $i,
             ]);
-            if (empty($exercise->video_url) && isset($driveVideos[$slug])) {
-                $exercise->update(['video_url' => $driveVideos[$slug]]);
+            if (empty($exercise->video_url)) {
+                if (isset($driveBySlug[$slug])) {
+                    $exercise->update(['video_url' => $driveBySlug[$slug]['video_url'], 'source' => 'drive']);
+                } elseif (isset($ytBySlug[$slug])) {
+                    $ytId = $ytBySlug[$slug];
+                    $exercise->update([
+                        'video_url' => "https://www.youtube.com/shorts/{$ytId}",
+                        'source' => 'youtube',
+                        'youtube_id' => $ytId,
+                    ]);
+                }
             }
+        }
+
+        $baseSort = count($exercises);
+        foreach (DriveExerciseCatalog::all() as $i => $item) {
+            if (Exercise::withTrashed()->where('slug', $item['slug'])->exists()) {
+                continue;
+            }
+            Exercise::create([
+                'slug' => $item['slug'],
+                'title' => $item['title'],
+                'hook' => $item['hook'],
+                'category' => $item['category'],
+                'seconds' => $item['seconds'],
+                'sets' => 3,
+                'work_seconds' => 40,
+                'rest_seconds' => 20,
+                'level' => $item['level'],
+                'muscles' => $item['muscles'],
+                'equipment' => $item['equipment'],
+                'tips' => $item['tips'],
+                'thumb' => $item['thumb'],
+                'video_url' => $item['video_url'],
+                'source' => 'drive',
+                'is_home' => $item['is_home'],
+                'is_active' => true,
+                'sort' => $baseSort + $i,
+            ]);
         }
 
         $programs = [

@@ -30,12 +30,15 @@ export const categories = [
   { id: 'all', label: 'الكل' },
   { id: 'belly', label: 'الكرش والبطن' },
   { id: 'legs', label: 'رجل وأرداف' },
+  { id: 'back', label: 'الضهر' },
   { id: 'upper', label: 'صدر وكتف ودراع' },
-  { id: 'cardio', label: 'كارديو' },
+  { id: 'cardio', label: 'كارديو وحرق' },
   { id: 'pain', label: 'وجع وإطالة' },
   { id: 'food', label: 'الأكلة دي محتاجة كام؟' },
   { id: 'body', label: 'جوه جسمك' },
 ]
+
+export const isLatin = (s) => /^[A-Za-z0-9\s\-&'\/().+]+$/.test((s || '').trim())
 
 // Outline only (program page). The workout itself is fetched from /api/programs/:id/days/:n,
 // which enforces the paywall. Keep in sync with app/Support/ProgramDays.php.

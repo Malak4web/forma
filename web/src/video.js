@@ -24,11 +24,17 @@ export function playableUrl(url) {
   return ''
 }
 
+export function youtubeId(url) {
+  if (!url) return ''
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
+  return m ? m[1] : ''
+}
+
 export function embedUrl(url) {
   if (!url) return ''
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&rel=0`
+  const yt = youtubeId(url)
+  if (yt) return `https://www.youtube.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1`
   const vm = url.match(/vimeo\.com\/(\d+)/)
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1&muted=1`
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`
   return url
 }

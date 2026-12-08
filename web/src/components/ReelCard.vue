@@ -1,16 +1,16 @@
 <script setup>
-import { fmt } from '../data.js'
+import { fmt, isLatin } from '../data.js'
 defineProps({ v: Object, n: Number })
 </script>
 
 <template>
   <RouterLink :to="'/library/' + v.id" class="reel">
-    <img :src="v.img" :alt="v.title" loading="lazy" width="360" height="640" />
+    <img :src="v.img" :alt="v.title" loading="lazy" referrerpolicy="no-referrer" width="360" height="640" />
     <span v-if="n" class="reel-n num">{{ String(n).padStart(2, '0') }}</span>
     <span class="reel-d num">{{ fmt(v.sec) }}</span>
     <span class="reel-t">
-      <b class="en">{{ v.title }}</b>
-      <small>{{ v.ar }}</small>
+      <b :class="isLatin(v.title) ? 'en' : 'ar-t'">{{ v.title }}</b>
+      <small v-if="v.ar && v.ar !== v.title">{{ v.ar }}</small>
     </span>
   </RouterLink>
 </template>
@@ -24,5 +24,6 @@ defineProps({ v: Object, n: Number })
 .reel-d { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; background: rgba(0,0,0,.75); padding: 0 7px; border-radius: 6px; font-size: 1rem; }
 .reel-t { position: absolute; bottom: 10px; inset-inline: 10px; z-index: 1; display: grid; gap: 2px; }
 .reel-t b { font-size: clamp(1.3rem, 4.6vw, 1.75rem); line-height: 1; justify-self: start; }
+.reel-t b.ar-t { font-family: var(--f-head); font-weight: 400; font-size: clamp(1.05rem, 3.6vw, 1.25rem); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .reel-t small { font-size: .78rem; color: rgba(255,255,255,.82); line-height: 1.4; }
 </style>

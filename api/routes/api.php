@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
         // Exercises & Videos
         Route::get('exercises', [AdminExerciseController::class, 'index']);
         Route::post('exercises', [AdminExerciseController::class, 'store']);
+        Route::post('exercises/sync-youtube', [AdminExerciseController::class, 'syncYouTube']);
         Route::put('exercises/{exercise}', [AdminExerciseController::class, 'update']);
         Route::delete('exercises/{exercise}', [AdminExerciseController::class, 'destroy']);
 

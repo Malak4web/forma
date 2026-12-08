@@ -8,6 +8,8 @@ import { toast } from '../stores/app.js'
 const items = ref([])
 const loading = ref(true)
 const saving = ref(false)
+const syncingYt = ref(false)
+const lastYtSync = ref(null)
 const busy = reactive({})
 
 const q = ref('')
@@ -31,11 +33,29 @@ async function load() {
     if (cat.value !== 'all') params.set('category', cat.value)
     if (videoFilter.value !== 'all') params.set('has_video', videoFilter.value)
     const qs = params.toString()
-    items.value = (await api(`/admin/exercises${qs ? '?' + qs : ''}`)).data
+    const res = await api(`/admin/exercises${qs ? '?' + qs : ''}`)
+    items.value = res.data
+    lastYtSync.value = res.last_youtube_sync || null
   } catch (e) {
     toast(e.message, 'err')
   } finally {
     loading.value = false
+  }
+}
+
+async function syncYouTube(full = false) {
+  syncingYt.value = true
+  try {
+    const res = await api('/admin/exercises/sync-youtube', { method: 'POST', body: { full } })
+    lastYtSync.value = res.last_youtube_sync || null
+    const s = res.stats || {}
+    toast(`اتسحب من يوتيوب: ${s.created || 0} جديد · ${s.updated || 0} متحدث`, 'ok')
+    await load()
+    await loadContent()
+  } catch (e) {
+    toast(e.message || 'حصلت مشكلة في سحب اليوتيوب', 'err')
+  } finally {
+    syncingYt.value = false
   }
 }
 onMounted(load)
@@ -185,6 +205,9 @@ const isDirectVideo = (url) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') |
       </div>
       <div class="top-acts">
         <span class="badge"><span class="num">{{ items.length }}</span> تمرين · <span class="num">{{ withVideoCount }}</span> بفيديو</span>
+        <button class="btn btn-ghost btn-sm" :disabled="syncingYt" @click="syncYouTube(false)">
+          {{ syncingYt ? 'جاري السحب…' : '↻ تحديث من يوتيوب' }}
+        </button>
         <button class="btn btn-primary btn-sm" @click="openCreate">+ إضافة فيديو / تمرين</button>
       </div>
     </header>
@@ -209,7 +232,7 @@ const isDirectVideo = (url) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url || '') |
     <div v-else class="grid">
       <article v-for="item in items" :key="item.id" class="card" :class="{ off: !item.is_active }">
         <div class="thumb">
-          <img :src="item.thumb" :alt="item.title" loading="lazy" />
+          <img :src="item.thumb" :alt="item.title" loading="lazy" referrerpolicy="no-referrer" />
           <span class="pill-sort num">#{{ item.sort }}</span>
           <span class="pill-dur num">{{ fmt(item.seconds) }}</span>
           <span v-if="item.video_url" class="pill-vid ok">▶ فيديو</span>

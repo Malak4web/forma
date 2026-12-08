@@ -22,4 +22,10 @@ return [
     */
     'indexnow_key' => env('INDEXNOW_KEY', 'forma8a0f8250a7c842acb99c6940e731dab2'),
 
+    /*
+    | YouTube channel used for automatic daily video library sync.
+    */
+    'youtube_channel_id' => env('YOUTUBE_CHANNEL_ID', 'UC02kStlIDZWBXtxZZ5Y4KJw'),
+    'youtube_handle' => env('YOUTUBE_HANDLE', '@forma22'),
+
 ];

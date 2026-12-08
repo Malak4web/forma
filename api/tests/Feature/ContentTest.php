@@ -10,7 +10,7 @@ class ContentTest extends TestCase
     public function test_content_payload(): void
     {
         $this->getJson('/api/content')->assertOk()
-            ->assertJsonCount(18, 'exercises')
+            ->assertJsonCount(73, 'exercises')
             ->assertJsonCount(4, 'programs')
             ->assertJsonCount(3, 'plans')
             ->assertJsonPath('programs.0.id', '30')

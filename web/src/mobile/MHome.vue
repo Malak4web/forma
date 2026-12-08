@@ -39,8 +39,9 @@ const pro = computed(() => plans.find((x) => x.highlight) || plans.at(-1))
 const goals = [
   { cat: 'belly', label: 'الكرش', img: 'climbers' },
   { cat: 'legs', label: 'الرجل', img: 'squat' },
+  { cat: 'back', label: 'الضهر', img: 'bridge' },
   { cat: 'upper', label: 'الصدر', img: 'pushups' },
-  { cat: 'pain', label: 'الضهر', img: 'toetouch' },
+  { cat: 'pain', label: 'إطالة', img: 'toetouch' },
   { cat: 'cardio', label: 'كارديو', img: 'jacks' },
   { cat: 'food', label: 'الأكل', img: 'koshari' },
 ]
@@ -119,9 +120,9 @@ const goals = [
     <!-- ========== shared ========== -->
     <MRail title="المكتبة" :total="library.length" arrows all="/library">
       <RouterLink v-for="v in library" :key="v.id" :to="`/library/${v.id}`" class="m-reel">
-        <img :src="v.img" :alt="v.title" loading="lazy" />
+        <img :src="v.img" :alt="v.title" loading="lazy" referrerpolicy="no-referrer" />
         <span class="d">0:{{ String(v.sec).padStart(2, '0') }}</span>
-        <span class="t"><b>{{ v.title }}</b><small>{{ v.ar }}</small></span>
+        <span class="t"><b>{{ v.title }}</b><small v-if="v.ar && v.ar !== v.title">{{ v.ar }}</small></span>
       </RouterLink>
     </MRail>
 

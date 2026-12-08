@@ -1,0 +1,51 @@
+name: Daily YouTube Library Sync
+
+on:
+  schedule:
+    # 02:00 UTC = 04:00 Cairo time, every day
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Sync full channel history (not just latest RSS feed)'
+        required: false
+        default: 'false'
+        type: boolean
+
+concurrency:
+  group: sync-youtube
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync YouTube Channel to Hostinger
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install sshpass
+        run: sudo apt-get update && sudo apt-get install -y sshpass
+
+      - name: Run forma:sync-youtube on Hostinger
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '65002' }}
+          SSHPASS: ${{ secrets.SSH_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          FULL_SYNC: ${{ inputs.full == true && '--full' || '' }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSHPASS" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "Missing required secrets: SSH_HOST, SSH_USER, SSH_PASSWORD, DEPLOY_PATH" >&2
+            exit 1
+          fi
+
+          SSH_OPTS="-p $SSH_PORT -o StrictHostKeyChecking=accept-new"
+
+          sshpass -e ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "bash -s" <<EOF
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            PHP_BIN="\$(command -v php84 || command -v /opt/alt/php84/usr/bin/php || command -v php83 || command -v /opt/alt/php83/usr/bin/php || command -v php)"
+            \$PHP_BIN artisan forma:sync-youtube $FULL_SYNC
+          EOF

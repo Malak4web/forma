@@ -12,7 +12,10 @@ watch(cat, (c) => router.replace({ query: c === 'all' ? {} : { cat: c } }))
 
 const list = computed(() => {
   const s = q.value.trim().toLowerCase()
-  return videos.filter((v) => (cat.value === 'all' || v.cat === cat.value) && (!s || v.title.toLowerCase().includes(s) || v.ar.includes(s)))
+  return videos.filter((v) =>
+    (cat.value === 'all' || v.cat === cat.value) &&
+    (!s || v.title.toLowerCase().includes(s) || (v.ar || '').toLowerCase().includes(s) || (v.muscles || '').toLowerCase().includes(s)),
+  )
 })
 </script>
 

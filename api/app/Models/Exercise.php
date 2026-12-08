@@ -9,7 +9,7 @@ class Exercise extends Model
 {
     use SoftDeletes;
 
-    public const CATEGORIES = ['belly', 'legs', 'upper', 'cardio', 'pain', 'food', 'body'];
+    public const CATEGORIES = ['belly', 'legs', 'back', 'upper', 'cardio', 'pain', 'food', 'body'];
 
     protected $fillable = [
         'slug',
@@ -29,6 +29,9 @@ class Exercise extends Model
         'description',
         'thumb',
         'video_url',
+        'source',
+        'youtube_id',
+        'published_at',
         'is_home',
         'is_active',
         'sort',
@@ -40,6 +43,7 @@ class Exercise extends Model
             'tips' => 'array',
             'is_home' => 'boolean',
             'is_active' => 'boolean',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -63,6 +67,7 @@ class Exercise extends Model
             'description' => $this->description,
             'img' => $this->thumb,
             'video' => $this->video_url,
+            'source' => $this->source ?? 'manual',
             'home' => $this->is_home,
         ];
     }
@@ -88,6 +93,9 @@ class Exercise extends Model
             'description' => $this->description,
             'thumb' => $this->thumb,
             'video_url' => $this->video_url,
+            'source' => $this->source ?? 'manual',
+            'youtube_id' => $this->youtube_id,
+            'published_at' => $this->published_at?->toIso8601String(),
             'is_home' => $this->is_home,
             'is_active' => $this->is_active,
             'sort' => $this->sort,

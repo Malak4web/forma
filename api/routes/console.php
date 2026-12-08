@@ -4,6 +4,12 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('forma:sync-youtube')
+    ->dailyAt('04:00')
+    ->timezone('Africa/Cairo')
+    ->withoutOverlapping();
 
 Artisan::command('forma:make-admin {phone}', function (string $phone) {
     $user = User::where('phone', $phone)->first();

@@ -13,7 +13,10 @@ watch(cat, (c) => router.replace({ query: c === 'all' ? {} : { cat: c } }))
 
 const list = computed(() => {
   const s = q.value.trim().toLowerCase()
-  return videos.filter((v) => (cat.value === 'all' || v.cat === cat.value) && (!s || v.title.toLowerCase().includes(s) || v.ar.includes(s)))
+  return videos.filter((v) =>
+    (cat.value === 'all' || v.cat === cat.value) &&
+    (!s || v.title.toLowerCase().includes(s) || (v.ar || '').toLowerCase().includes(s) || (v.muscles || '').toLowerCase().includes(s)),
+  )
 })
 // 6 per page (3×2) — swipe pages sideways instead of scrolling a long grid
 const pages = computed(() => {
@@ -40,7 +43,7 @@ const short = (t) => t.replace(/^(Mountain|Tabletop|Russian|Jumping)\s/, '')
     <MRail v-if="pages.length" :title="`${list.length} فيديو`" :total="pages.length" arrows dots :gap="16">
       <div v-for="(pg, i) in pages" :key="cat + q + i" class="page">
         <RouterLink v-for="v in pg" :key="v.id" :to="`/library/${v.id}`" class="m-reel">
-          <img :src="v.img" :alt="v.title" loading="lazy" />
+          <img :src="v.img" :alt="v.title" loading="lazy" referrerpolicy="no-referrer" />
           <span class="d">{{ fmt(v.sec) }}</span>
           <span class="t"><b>{{ short(v.title) }}</b></span>
         </RouterLink>

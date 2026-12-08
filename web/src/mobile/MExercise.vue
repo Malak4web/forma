@@ -1,11 +1,11 @@
 <script setup>
-import { ref, computed, watchEffect, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, watchEffect, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import MAppBar from './MAppBar.vue'
 import MSeg from './MSeg.vue'
 import FormaPlayer from '../components/FormaPlayer.vue'
 import NotFound from '../pages/NotFound.vue'
-import { videoById, programs, categories } from '../data.js'
+import { videoById, programs, categories, isLatin } from '../data.js'
 import { playableUrl, embedUrl } from '../video.js'
 import { applySeo } from '../seo.js'
 
@@ -35,6 +35,7 @@ const ROUNDS = computed(() => v.value?.sets || 3)
 const WORK = computed(() => v.value?.work || 40)
 const REST = computed(() => v.value?.rest ?? 20)
 const playing = ref(false)
+watch(() => route.params.id, () => { playing.value = false })
 const timer = ref(null) // { round, phase: 'work'|'rest'|'done', left }
 let t, deadline, pausedLeft = 0
 const paused = ref(false)
@@ -64,9 +65,9 @@ const total = computed(() => (timer.value?.phase === 'rest' ? REST.value : WORK.
     <div class="media">
       <template v-if="playing && v.video">
         <FormaPlayer v-if="playableUrl(v.video)" :src="playableUrl(v.video)" :poster="v.img" class="mvid" />
-        <iframe v-else :src="embedUrl(v.video)" class="mvid" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <iframe v-else :src="embedUrl(v.video)" class="mvid" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
       </template>
-      <img v-else :src="v.img" :alt="v.title" />
+      <img v-else :src="v.img" :alt="v.title" referrerpolicy="no-referrer" @click="v.video && (playing = true)" />
       <MAppBar transparent fallback="/library">
         <RouterLink :to="{ path: '/library', query: { cat: v.cat } }" class="mib glass" aria-label="تمارين شبهه">
           <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="10" rx="2" /><rect x="13.5" y="3" width="7.5" height="10" rx="2" /><rect x="3" y="15.5" width="7.5" height="5.5" rx="2" /><rect x="13.5" y="15.5" width="7.5" height="5.5" rx="2" /></svg>
@@ -77,8 +78,8 @@ const total = computed(() => (timer.value?.phase === 'rest' ? REST.value : WORK.
 
     <div class="m-pad head">
       <span class="m-tag">{{ catLabel }}</span>
-      <h1 class="en">{{ v.title }}</h1>
-      <p class="hook">{{ v.ar }}</p>
+      <h1 :class="isLatin(v.title) ? 'en' : 'ar-h1'">{{ v.title }}</h1>
+      <p v-if="v.ar && v.ar !== v.title" class="hook">{{ v.ar }}</p>
     </div>
 
     <MSeg v-if="tabs.length > 1" v-model="tab" :options="tabs" class="seg" />
@@ -138,6 +139,7 @@ const total = computed(() => (timer.value?.phase === 'rest' ? REST.value : WORK.
 .head { display: grid; gap: 2px; margin-top: -6px; position: relative; z-index: 1; }
 .head .m-tag { justify-self: start; }
 .head h1 { font-size: 3rem; line-height: .95; justify-self: start; }
+.head h1.ar-h1 { font-family: var(--f-head); font-size: 1.9rem; line-height: 1.2; }
 .hook { font-family: var(--f-head); font-size: 1.25rem; }
 .seg { margin: 14px 16px 0; }
 .pane { padding-top: 14px; display: grid; gap: 12px; align-content: start; }

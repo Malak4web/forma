@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import ReelCard from '../components/ReelCard.vue'
 import FormaPlayer from '../components/FormaPlayer.vue'
 import NotFound from './NotFound.vue'
-import { videoById, videos, programs, categories, fmt } from '../data.js'
+import { videoById, videos, programs, categories, fmt, isLatin } from '../data.js'
 import { playableUrl, embedUrl } from '../video.js'
 import { ui } from '../stores/app.js'
 import { applySeo } from '../seo.js'
@@ -26,6 +26,7 @@ const related = computed(() => videos.filter((x) => x.cat === v.value?.cat && x.
 const inPrograms = computed(() => programs.filter((p) => p.weeks.some((w) => w.pool.includes(v.value?.id))))
 const catLabel = computed(() => categories.find((c) => c.id === v.value?.cat)?.label)
 const playing = ref(false)
+watch(() => route.params.id, () => { playing.value = false })
 </script>
 
 <template>
@@ -37,18 +38,18 @@ const playing = ref(false)
         <div class="player">
           <template v-if="playing && v.video">
             <FormaPlayer v-if="playableUrl(v.video)" :src="playableUrl(v.video)" :poster="v.img" class="vid" />
-            <iframe v-else :src="embedUrl(v.video)" class="vid" allow="autoplay; fullscreen" allowfullscreen></iframe>
+            <iframe v-else :src="embedUrl(v.video)" class="vid" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
           </template>
           <template v-else>
-            <img :src="v.img" :alt="v.title" />
+            <img :src="v.img" :alt="v.title" referrerpolicy="no-referrer" @click="v.video && (playing = true)" />
             <button v-if="!playing" class="play" aria-label="شغّل الفيديو" @click="playing = true">▶</button>
             <span v-else class="ph">الفيديو لسه ماترفعش — هيشتغل هنا أول ما يتضاف من لوحة الأدمن</span>
           </template>
         </div>
         <div class="info">
           <span class="kicker">{{ catLabel }}</span>
-          <h1 class="en">{{ v.title }}</h1>
-          <p class="hook">{{ v.ar }}</p>
+          <h1 :class="isLatin(v.title) ? 'en' : 'ar-h1'">{{ v.title }}</h1>
+          <p v-if="v.ar && v.ar !== v.title" class="hook">{{ v.ar }}</p>
           <div class="meta">
             <span><b class="num">{{ fmt(v.sec) }}</b> دقيقة</span>
             <span v-if="v.level">{{ v.level }}</span>
@@ -97,6 +98,7 @@ const playing = ref(false)
 .ph { position: absolute; inset: auto 12px 12px; background: rgba(0,0,0,.75); border-radius: 10px; padding: 8px; text-align: center; font-size: .85rem; font-weight: 700; }
 .info { display: grid; gap: 16px; align-content: start; }
 .info h1 { font-size: clamp(3rem, 12vw, 4.6rem); line-height: .95; justify-self: start; }
+.info h1.ar-h1 { font-family: var(--f-head); font-size: clamp(2rem, 7vw, 3rem); line-height: 1.2; }
 .hook { font-family: var(--f-head); font-size: 1.5rem; }
 .desc { color: #ddd; line-height: 1.7; white-space: pre-line; }
 .meta { display: flex; flex-wrap: wrap; gap: 8px; }
