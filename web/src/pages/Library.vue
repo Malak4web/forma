@@ -7,7 +7,7 @@ import { videos, categories } from '../data.js'
 const route = useRoute()
 const router = useRouter()
 const cat = ref(route.query.cat || 'all')
-const q = ref('')
+const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 watch(cat, (c) => router.replace({ query: c === 'all' ? {} : { cat: c } }))
 
 const list = computed(() => {

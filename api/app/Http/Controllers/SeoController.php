@@ -31,7 +31,7 @@ class SeoController extends Controller
         $gsc = (string) config('forma.gsc_verification', '');
         if ($gsc === '') {
             try {
-                $gsc = (string) Setting::getValue('seo.gsc_verification', '');
+                $gsc = (string) Setting::get('seo.gsc_verification', '');
             } catch (\Throwable) {
                 $gsc = '';
             }
@@ -56,6 +56,7 @@ class SeoController extends Controller
         $headLines = [
             '<meta name="robots" content="'.$e($meta['robots']).'" />',
             '<link rel="canonical" href="'.$e($meta['canonical']).'" />',
+            '<link rel="alternate" type="text/plain" title="LLMs.txt" href="'.$e($base).'/llms.txt" />',
             '<meta property="og:site_name" content="'.$e(SeoCatalog::SITE_NAME).'" />',
             '<meta property="og:locale" content="ar_EG" />',
             '<meta property="og:type" content="'.$e($meta['og_type']).'" />',
@@ -77,12 +78,35 @@ class SeoController extends Controller
         $injection = "\n    ".implode("\n    ", $headLines)."\n  </head>";
         $html = preg_replace('/<\/head>/i', $injection, $html, 1) ?? $html;
 
-        // Semantic <noscript> summary for non-JS AI crawlers (GEO)
+        // Semantic <noscript> AEO/GEO answer-first HTML for non-JS AI crawlers
         if ($meta['status'] === 200 && ! str_contains($meta['robots'], 'noindex')) {
-            $noscript = '<noscript><main dir="rtl" lang="ar-EG" style="max-width:720px;margin:2rem auto;padding:1rem;font-family:sans-serif">'
-                .'<h1>'.$e($meta['h1']).'</h1>'
-                .'<p>'.$e($meta['body']).'</p>'
-                .'<nav><a href="'.$e($base).'/">الرئيسية</a> · '
+            $sections = [
+                '<h1>'.$e($meta['h1']).'</h1>',
+                '<p>'.$e($meta['body']).'</p>',
+            ];
+            if (! empty($meta['facts'])) {
+                $lis = implode('', array_map(fn (string $f) => '<li>'.$e($f).'</li>', $meta['facts']));
+                $sections[] = '<ul>'.$lis.'</ul>';
+            }
+            if (! empty($meta['steps'])) {
+                $lis = implode('', array_map(fn (string $st) => '<li>'.$e($st).'</li>', $meta['steps']));
+                $sections[] = '<section><h2>خطوات ونصايح الأداء الصحيح</h2><ol>'.$lis.'</ol></section>';
+            }
+            if (! empty($meta['faqs'])) {
+                $dls = implode('', array_map(
+                    fn (array $f) => '<dt><strong>'.$e($f['q']).'</strong></dt><dd>'.$e($f['a']).'</dd>',
+                    $meta['faqs']
+                ));
+                $sections[] = '<section><h2>أسئلة شائعة</h2><dl>'.$dls.'</dl></section>';
+            }
+            if (! empty($meta['links'])) {
+                $as = implode('', array_map(
+                    fn (array $l) => '<li><a href="'.$e($base.$l[1]).'">'.$e($l[0]).'</a></li>',
+                    $meta['links']
+                ));
+                $sections[] = '<section><ul>'.$as.'</ul></section>';
+            }
+            $sections[] = '<nav><a href="'.$e($base).'/">الرئيسية</a> · '
                 .'<a href="'.$e($base).'/programs">البرامج</a> · '
                 .'<a href="'.$e($base).'/library">مكتبة التمارين</a> · '
                 .'<a href="'.$e($base).'/training">أنظمة التدريب</a> · '
@@ -91,7 +115,10 @@ class SeoController extends Controller
                 .'<a href="'.$e($base).'/tools">حاسبات اللياقة</a> · '
                 .'<a href="'.$e($base).'/calculator">حاسبة السعرات</a> · '
                 .'<a href="'.$e($base).'/pricing">الباقات</a> · '
-                .'<a href="'.$e($base).'/about">عن فورمة</a></nav>'
+                .'<a href="'.$e($base).'/about">عن فورمة</a></nav>';
+
+            $noscript = '<noscript><main dir="rtl" lang="ar-EG" style="max-width:720px;margin:2rem auto;padding:1rem;font-family:sans-serif">'
+                .implode('', $sections)
                 .'</main></noscript>';
             $html = preg_replace('/<div id="app"><\/div>/i', '<div id="app"></div>'.$noscript, $html, 1) ?? $html;
         }
@@ -120,7 +147,7 @@ class SeoController extends Controller
             'Disallow: /free-plan',
             'Disallow: /workout/',
             '',
-            '# Explicitly allow AI search & citation crawlers (GEO)',
+            '# Explicitly allow AI search & citation crawlers (GEO / AEO)',
             'User-agent: GPTBot',
             'Allow: /',
             'Disallow: /admin',
@@ -139,6 +166,14 @@ class SeoController extends Controller
             'Disallow: /admin',
             'Disallow: /api/',
             '',
+            'User-agent: Claude-SearchBot',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            '',
+            'User-agent: Claude-Web',
+            'Allow: /',
+            '',
             'User-agent: PerplexityBot',
             'Allow: /',
             'Disallow: /admin',
@@ -147,6 +182,30 @@ class SeoController extends Controller
             'User-agent: Google-Extended',
             'Allow: /',
             '',
+            'User-agent: Applebot-Extended',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            '',
+            'User-agent: Meta-ExternalAgent',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            '',
+            'User-agent: Amazonbot',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            '',
+            'User-agent: DuckAssistBot',
+            'Allow: /',
+            '',
+            'User-agent: Bingbot',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            '',
+            "# LLMs: {$base}/llms.txt",
             "Sitemap: {$base}/sitemap.xml",
             '',
         ]);
@@ -243,7 +302,7 @@ class SeoController extends Controller
             "- [الرئيسية]({$base}/): نظرة عامة على برامج فورمة والتحولات والأسئلة الشائعة.",
             "- [حاسبة السعرات ونظام الأكل المجاني]({$base}/calculator): حساب السعرات والماكروز وتوليد خطة أكل مبدئية مجانًا.",
             "- [برامج التمرين من البيت]({$base}/programs): تحدّي 30 يوم، 10 دقايق في اليوم، من غير نط، وضهر ورقبة من غير وجع.",
-            "- [مكتبة التمارين بالفيديو]({$base}/library): فيديوهات قصيرة وشرح للأداء الصحيح والعضلات المستهدفة.",
+            "- [مكتبة التمارين بالفيديو]({$base}/library): أكتر من 120 فيديو قصير (قناة يوتيوب @forma22 بتتحدث يوميًا + فيديوهات فورمة الخاصة) متصنّفين في 8 أقسام: الكرش والبطن، رجل وأرداف، الضهر، صدر وكتف ودراع، كارديو وحرق، وجع وإطالة، الأكلة دي محتاجة كام؟، وجوه جسمك.",
             "- [أنظمة التدريب — 11 نظام]({$base}/training): جداول 4 أسابيع مفصّلة بفيديو لكل تمرين.",
             "- [أنظمة الأكل — 11 نظام]({$base}/diets): خطط 30 يوم بالمسموح والممنوع وقائمة المشتريات.",
             "- [دليل سعرات الأكل المصري وحاسبة الوجبات]({$base}/calories): 44 أكلة ومشروب مصري وعادي بسعراتها والماكروز والبديل الأصح وحاسبة تجميع الطبق.",

@@ -78,8 +78,21 @@ class SeoCatalog
                 '@type' => 'Organization',
                 '@id' => $base.'/#organization',
                 'name' => 'فورمة (FORMA)',
-                'alternateName' => ['FORMA', 'فورمة', 'فورمه'],
+                'alternateName' => ['FORMA', 'فورمة', 'فورمه', 'الكوتش المقنّع'],
                 'url' => $base.'/',
+                'description' => 'منصة تدريب وتغذية أونلاين مصرية مع الكوتش المقنّع: برامج تمرين من البيت والجيم، مكتبة فيديوهات، 11 نظام أكل، 11 نظام تدريب، ودليل سعرات الأكل المصري.',
+                'areaServed' => [
+                    '@type' => 'Country',
+                    'name' => 'Egypt',
+                ],
+                'knowsAbout' => [
+                    'تمارين من البيت بدون أدوات',
+                    'تغذية رياضية وحساب السعرات الحرارية',
+                    'سعرات الأكل المصري',
+                    'أنظمة الدايت والتخسيس',
+                    'جداول التدريب للجيم',
+                    'علاج آلام الضهر والرقبة بالتمارين والإطالة',
+                ],
                 'logo' => [
                     '@type' => 'ImageObject',
                     'url' => $base.'/icons/icon-512.png',
@@ -95,6 +108,14 @@ class SeoCatalog
                 'name' => self::SITE_NAME,
                 'inLanguage' => 'ar-EG',
                 'publisher' => ['@id' => $base.'/#organization'],
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => [
+                        '@type' => 'EntryPoint',
+                        'urlTemplate' => $base.'/library?q={search_term_string}',
+                    ],
+                    'query-input' => 'required name=search_term_string',
+                ],
             ],
         ];
 
@@ -109,6 +130,10 @@ class SeoCatalog
             'graph' => $baseGraph,
             'h1' => 'فورمة — اتمرن صح من البيت والجيم',
             'body' => 'برامج تمرين يوم بيوم، مكتبة فيديوهات قصيرة، 11 نظام غذائي (كيتو، صيام متقطع، لو كارب، الطيبات...)، 11 نظام تدريب (فول بادي، بوش بول ليجز، كاليسثنكس، HIIT...)، وحاسبة سعرات مجانية.',
+            'facts' => [],
+            'steps' => [],
+            'faqs' => [],
+            'links' => [],
         ];
 
         // Private / auth / admin routes → noindex
@@ -122,14 +147,26 @@ class SeoCatalog
 
         // Home
         if ($path === '/') {
-            $meta['graph'][] = [
-                '@type' => 'FAQPage',
-                'mainEntity' => array_map(fn ($f) => [
-                    '@type' => 'Question',
-                    'name' => $f['q'],
-                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
-                ], self::FAQS),
+            $meta['faqs'] = self::FAQS;
+            $meta['facts'] = [
+                'مكتبة فيها أكتر من 120 فيديو تمرين وتوعية من قناة @forma22 وفيديوهات فورمة الخاصة.',
+                '11 نظام أكل بخطة 30 يوم (كيتو، صيام متقطع، لو كارب، الطيبات، هاي بروتين، متوسطي، نباتي، داش، كارب سايكلنج، باليو، كارنيفور).',
+                '11 نظام تدريب للجيم والبيت بجدول 4 أسابيع (فول بادي، أبر/لوور، بوش بول ليجز، كاليسثنكس، HIIT، تاباتا، مرونة...).',
+                'دليل سعرات 44 أكلة مصرية وحاسبة وجبات + حاسبة سعرات وبروتين ونسبة دهون مجانية.',
             ];
+            $meta['graph'][] = [
+                '@type' => 'WebPage',
+                '@id' => $base.'/#webpage',
+                'url' => $base.'/',
+                'name' => $meta['title'],
+                'inLanguage' => 'ar-EG',
+                'isPartOf' => ['@id' => $base.'/#website'],
+                'speakable' => [
+                    '@type' => 'SpeakableSpecification',
+                    'cssSelector' => ['h1', '.lead'],
+                ],
+            ];
+            $meta['graph'][] = self::faqSchema(self::FAQS);
 
             return $meta;
         }
@@ -231,10 +268,50 @@ class SeoCatalog
             if (! empty($s['extra_ld'])) {
                 $meta['graph'][] = $s['extra_ld'];
             }
-            if ($path === '/pricing') {
+            if ($path === '/diets') {
+                foreach (self::DIETS as $slug => $d) {
+                    $meta['links'][] = ["نظام {$d['name']} ({$d['en']})", "/diets/{$slug}"];
+                }
+            } elseif ($path === '/training') {
+                foreach (self::TRAININGS as $slug => $t) {
+                    $meta['links'][] = ["نظام {$t['name']} ({$t['en']})", "/training/{$slug}"];
+                }
+            } elseif ($path === '/calories') {
+                foreach (FoodsCatalog::ITEMS as $slug => $f) {
+                    $meta['links'][] = ["{$f['name']} ({$f['kcal']} سعرة)", "/calories/{$slug}"];
+                }
+            } elseif ($path === '/tools') {
+                foreach (FoodsCatalog::TOOLS as $slug => $tl) {
+                    $meta['links'][] = [$tl['name'], "/tools/{$slug}"];
+                }
+                $toolFaqs = [
+                    ['q' => 'إزاي أحسب احتياجي اليومي من البروتين؟', 'a' => 'للتخسيس أو بناء العضل: من 1.6 إلى 2.2 جرام بروتين لكل كيلو من وزن جسمك يوميًا تقريبًا.'],
+                    ['q' => 'إزاي بتتحسب نسبة الدهون من غير جهاز InBody؟', 'a' => 'بطريقة البحرية الأمريكية (US Navy) باستخدام قياس محيط الوسط والرقبة (والأرداف للسيدات) مع الطول.'],
+                ];
+                $meta['faqs'] = $toolFaqs;
+                $meta['graph'][] = self::faqSchema($toolFaqs);
+            } elseif ($path === '/calculator') {
+                $calcFaqs = [
+                    ['q' => 'فورمة بيحسب السعرات الحرارية بإيه؟', 'a' => 'بمعادلة Mifflin-St Jeor العلمية لحساب معدل الحرق الأساسي (BMR) مضروبًا في معامل النشاط اليومي (TDEE)، ثم عجز 15–20% للتخسيس أو فائض 10–15% لزيادة العضل.'],
+                    ['q' => 'هل السعرات والنظام الغذائي في فورمة مجانية؟', 'a' => 'آه، حاسبة السعرات والماكروز وخطة الأكل المبدئية مجانية بالكامل من غير دفع.'],
+                ];
+                $meta['faqs'] = $calcFaqs;
+                $meta['graph'][] = self::faqSchema($calcFaqs);
+            } elseif ($path === '/library') {
+                try {
+                    foreach (Exercise::where('is_active', true)->orderBy('sort')->limit(40)->get(['slug', 'title']) as $ex) {
+                        $meta['links'][] = [$ex->title, "/library/{$ex->slug}"];
+                    }
+                } catch (\Throwable) {
+                }
+            } elseif ($path === '/pricing') {
                 try {
                     $plans = Plan::where('is_active', true)->orderBy('sort')->get();
                     if ($plans->isNotEmpty()) {
+                        foreach ($plans as $pl) {
+                            $price = $pl->price == 0 ? 'مجاني' : "{$pl->price} ج.م";
+                            $meta['facts'][] = "{$pl->name}: {$price}";
+                        }
                         $meta['graph'][] = [
                             '@type' => 'ItemList',
                             'name' => 'باقات فورمة',
@@ -271,6 +348,11 @@ class SeoCatalog
             $meta['image'] = $base.'/img/banners/calculator-960.webp';
             $meta['h1'] = "نظام {$d['name']} ({$d['en']})";
             $meta['body'] = $meta['description'];
+            $faqs = [
+                ['q' => "إيه هو نظام {$d['name']}؟", 'a' => $d['tagline']],
+                ['q' => "إزاي أظبط كميات نظام {$d['name']} على سعراتي؟", 'a' => "تقدر تحسب سعراتك اليومية مجانًا من حاسبة فورمة ({$base}/calculator) وخطة الـ 30 يوم في نظام {$d['name']} هتتظبط تلقائيًا على احتياجك."],
+            ];
+            $meta['faqs'] = $faqs;
             $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['أنظمة الأكل', '/diets'], ["نظام {$d['name']}", $path]]);
             $meta['graph'][] = [
                 '@type' => 'Article',
@@ -281,22 +363,9 @@ class SeoCatalog
                 'author' => ['@id' => $base.'/#organization'],
                 'publisher' => ['@id' => $base.'/#organization'],
                 'mainEntityOfPage' => $meta['canonical'],
+                'speakable' => ['@type' => 'SpeakableSpecification', 'cssSelector' => ['h1', '.lead']],
             ];
-            $meta['graph'][] = [
-                '@type' => 'FAQPage',
-                'mainEntity' => [
-                    [
-                        '@type' => 'Question',
-                        'name' => "إيه هو نظام {$d['name']}؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $d['tagline']],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => "إزاي أظبط كميات نظام {$d['name']} على سعراتي؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "تقدر تحسب سعراتك اليومية مجانًا من حاسبة فورمة ({$base}/calculator) وخطة الـ 30 يوم في نظام {$d['name']} هتتظبط تلقائيًا على احتياجك."],
-                    ],
-                ],
-            ];
+            $meta['graph'][] = self::faqSchema($faqs);
 
             return $meta;
         }
@@ -310,6 +379,17 @@ class SeoCatalog
             $meta['image'] = $base.'/img/banners/challenge-960.webp';
             $meta['h1'] = "نظام {$t['name']} ({$t['en']})";
             $meta['body'] = $meta['description'];
+            $meta['facts'] = [
+                "عدد الأيام: {$t['days']} أيام في الأسبوع",
+                "مدة التمرينة: {$t['minutes']} دقيقة تقريبًا",
+                "المستوى: {$t['level']}",
+                "المكان: {$t['place']}",
+            ];
+            $faqs = [
+                ['q' => "نظام {$t['name']} كام يوم في الأسبوع؟", 'a' => "{$t['days']} أيام في الأسبوع، والتمرينة الواحدة بتاخد {$t['minutes']} دقيقة تقريبًا ({$t['place']})."],
+                ['q' => "هل نظام {$t['name']} مناسب لمستواي؟", 'a' => "المستوى المقترح لنظام {$t['name']} هو: {$t['level']}. {$t['tagline']}"],
+            ];
+            $meta['faqs'] = $faqs;
             $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['أنظمة التدريب', '/training'], ["نظام {$t['name']}", $path]]);
             $meta['graph'][] = [
                 '@type' => 'HowTo',
@@ -318,21 +398,7 @@ class SeoCatalog
                 'inLanguage' => 'ar-EG',
                 'image' => $meta['image'],
             ];
-            $meta['graph'][] = [
-                '@type' => 'FAQPage',
-                'mainEntity' => [
-                    [
-                        '@type' => 'Question',
-                        'name' => "نظام {$t['name']} كام يوم في الأسبوع؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "{$t['days']} أيام في الأسبوع، والتمرينة الواحدة بتاخد {$t['minutes']} دقيقة تقريبًا ({$t['place']})."],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => "هل نظام {$t['name']} مناسب لمستواي؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "المستوى المقترح لنظام {$t['name']} هو: {$t['level']}. {$t['tagline']}"],
-                    ],
-                ],
-            ];
+            $meta['graph'][] = self::faqSchema($faqs);
 
             return $meta;
         }
@@ -348,6 +414,18 @@ class SeoCatalog
             $meta['image'] = $base.'/img/banners/calculator-960.webp';
             $meta['h1'] = "سعرات {$f['name']} ({$f['en']})";
             $meta['body'] = $meta['description'];
+            $meta['facts'] = [
+                "الحصة: {$f['unit']}",
+                "السعرات الحرارية: ~{$f['kcal']} سعرة",
+                "البروتين: {$f['p']} جم · الكارب: {$f['c']} جم · الدهون: {$f['f']} جم",
+                "وقت الحرق التقريبي (لشخص 80 كجم): {$walk} دقيقة مشي أو {$run} دقيقة جري",
+                "البديل الأصح: {$f['swap']}",
+            ];
+            $faqs = [
+                ['q' => "كام سعرة في {$f['name']}؟", 'a' => "{$f['unit']} من {$f['name']} فيها حوالي {$f['kcal']} سعرة حرارية ({$f['p']} جم بروتين، {$f['c']} جم كارب، {$f['f']} جم دهون) تقريبًا."],
+                ['q' => "محتاج كام دقيقة مشي أو جري لحرق {$f['name']}؟", 'a' => "لشخص وزنه ~80 كجم: حوالي {$walk} دقيقة مشي أو {$run} دقيقة جري تقريبًا. والبديل الأصح: {$f['swap']}."],
+            ];
+            $meta['faqs'] = $faqs;
             $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['دليل سعرات الأكل', '/calories'], [$f['name'], $path]]);
             $meta['graph'][] = [
                 '@type' => 'NutritionInformation',
@@ -358,21 +436,7 @@ class SeoCatalog
                 'carbohydrateContent' => "{$f['c']} g",
                 'fatContent' => "{$f['f']} g",
             ];
-            $meta['graph'][] = [
-                '@type' => 'FAQPage',
-                'mainEntity' => [
-                    [
-                        '@type' => 'Question',
-                        'name' => "كام سعرة في {$f['name']}؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "{$f['unit']} من {$f['name']} فيها حوالي {$f['kcal']} سعرة حرارية ({$f['p']} جم بروتين، {$f['c']} جم كارب، {$f['f']} جم دهون) تقريبًا."],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => "محتاج كام دقيقة مشي أو جري لحرق {$f['name']}؟",
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => "لشخص وزنه ~80 كجم: حوالي {$walk} دقيقة مشي أو {$run} دقيقة جري تقريبًا. والبديل الأصح: {$f['swap']}."],
-                    ],
-                ],
-            ];
+            $meta['graph'][] = self::faqSchema($faqs);
 
             return $meta;
         }
@@ -404,51 +468,93 @@ class SeoCatalog
             try {
                 $ex = Exercise::where('slug', $seg[1])->where('is_active', true)->first();
                 if ($ex) {
-                    $meta['title'] = "{$ex->title} — {$ex->hook} | فورمة";
+                    $isArticleOnly = in_array($ex->category, ['food', 'body'], true);
+                    $headline = ($ex->hook && $ex->hook !== $ex->title) ? "{$ex->title} — {$ex->hook}" : $ex->title;
+                    $meta['title'] = "{$headline} | فورمة";
                     $parts = array_filter([
                         $ex->hook,
                         $ex->muscles ? "العضلات: {$ex->muscles}" : null,
                         $ex->level ? "المستوى: {$ex->level}" : null,
-                        'شرح بالفيديو مع الجولات والراحة ونصايح الأداء الصحيح.',
+                        $ex->equipment ? "الأدوات: {$ex->equipment}" : null,
+                        $isArticleOnly ? 'فيديو توعوي قصير من فورمة.' : 'شرح بالفيديو مع الجولات والراحة ونصايح الأداء الصحيح.',
                     ]);
                     $meta['description'] = implode(' · ', $parts);
                     $meta['og_type'] = 'video.other';
                     $meta['image'] = $ex->thumb ? (str_starts_with($ex->thumb, 'http') ? $ex->thumb : $base.$ex->thumb) : $meta['image'];
-                    $meta['h1'] = "{$ex->title} — {$ex->hook}";
-                    $meta['body'] = $meta['description'];
+                    $meta['h1'] = $headline;
+                    $meta['body'] = $ex->description ?: $meta['description'];
+                    $meta['facts'] = array_values(array_filter([
+                        $ex->muscles ? "العضلات المستهدفة: {$ex->muscles}" : null,
+                        $ex->level ? "المستوى: {$ex->level}" : null,
+                        $ex->equipment ? "الأدوات: {$ex->equipment}" : null,
+                        ! $isArticleOnly && $ex->is_home ? sprintf('الجولات المقترحة: %d جولات × %d ثانية شغل + %d ثانية راحة', $ex->sets ?? 3, $ex->work_seconds ?? 40, $ex->rest_seconds ?? 20) : null,
+                    ]));
+                    $meta['steps'] = is_array($ex->tips) ? array_values($ex->tips) : [];
+
                     $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['مكتبة التمارين', '/library'], [$ex->title, $path]]);
-                    $howTo = [
-                        '@type' => 'HowTo',
-                        'name' => "طريقة عمل تمرين {$ex->title}",
-                        'description' => $meta['description'],
-                        'image' => $meta['image'],
-                        'inLanguage' => 'ar-EG',
-                    ];
-                    if (is_array($ex->tips) && count($ex->tips)) {
-                        $howTo['step'] = array_map(fn ($tip, $i) => [
-                            '@type' => 'HowToStep',
-                            'position' => $i + 1,
-                            'text' => $tip,
-                        ], $ex->tips, array_keys($ex->tips));
-                    }
-                    $meta['graph'][] = $howTo;
-                    if (! empty($ex->video_url)) {
-                        $contentUrl = $ex->video_url;
-                        if (preg_match('/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/', $contentUrl, $gm)) {
-                            $contentUrl = "{$base}/api/media/drive/{$gm[1]}";
-                        } elseif (str_starts_with($contentUrl, '/')) {
-                            $contentUrl = $base.$contentUrl;
-                        }
+
+                    if ($isArticleOnly) {
                         $meta['graph'][] = [
-                            '@type' => 'VideoObject',
-                            'name' => "{$ex->title} — {$ex->hook}",
+                            '@type' => 'Article',
+                            'headline' => $headline,
                             'description' => $meta['description'],
-                            'thumbnailUrl' => $meta['image'],
-                            'uploadDate' => ($ex->updated_at ?? now())->toIso8601String(),
-                            'duration' => 'PT'.max(10, (int) ($ex->seconds ?: 25)).'S',
-                            'contentUrl' => $contentUrl,
+                            'image' => $meta['image'],
+                            'inLanguage' => 'ar-EG',
+                            'author' => ['@id' => $base.'/#organization'],
+                            'publisher' => ['@id' => $base.'/#organization'],
+                            'mainEntityOfPage' => $meta['canonical'],
+                        ];
+                    } else {
+                        $howTo = [
+                            '@type' => 'HowTo',
+                            'name' => "طريقة عمل تمرين {$ex->title}",
+                            'description' => $meta['description'],
+                            'image' => $meta['image'],
                             'inLanguage' => 'ar-EG',
                         ];
+                        if ($meta['steps'] !== []) {
+                            $howTo['step'] = array_map(fn ($tip, $i) => [
+                                '@type' => 'HowToStep',
+                                'position' => $i + 1,
+                                'text' => $tip,
+                            ], $meta['steps'], array_keys($meta['steps']));
+                        }
+                        $meta['graph'][] = $howTo;
+
+                        $exFaqs = [];
+                        if ($ex->muscles) {
+                            $exFaqs[] = ['q' => "إيه العضلات اللي بيشغّلها تمرين {$ex->title}؟", 'a' => "تمرين {$ex->title} بيستهدف: {$ex->muscles}."];
+                        }
+                        if ($meta['steps'] !== []) {
+                            $exFaqs[] = ['q' => "إزاي أعمل تمرين {$ex->title} صح؟", 'a' => implode(' — ', $meta['steps']).'.'];
+                        }
+                        if ($exFaqs !== []) {
+                            $meta['faqs'] = $exFaqs;
+                            $meta['graph'][] = self::faqSchema($exFaqs);
+                        }
+                    }
+
+                    if (! empty($ex->video_url)) {
+                        $videoLd = [
+                            '@type' => 'VideoObject',
+                            'name' => $headline,
+                            'description' => $meta['description'],
+                            'thumbnailUrl' => $meta['image'],
+                            'uploadDate' => ($ex->published_at ?? $ex->created_at ?? now())->toIso8601String(),
+                            'duration' => 'PT'.max(10, (int) ($ex->seconds ?: 25)).'S',
+                            'inLanguage' => 'ar-EG',
+                        ];
+                        if (preg_match('/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/', $ex->video_url, $ym)) {
+                            $videoLd['embedUrl'] = "https://www.youtube.com/embed/{$ym[1]}";
+                            $videoLd['url'] = $ex->video_url;
+                        } elseif (preg_match('/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/', $ex->video_url, $gm)) {
+                            $videoLd['contentUrl'] = "{$base}/api/media/drive/{$gm[1]}";
+                        } elseif (str_starts_with($ex->video_url, '/')) {
+                            $videoLd['contentUrl'] = $base.$ex->video_url;
+                        } else {
+                            $videoLd['contentUrl'] = $ex->video_url;
+                        }
+                        $meta['graph'][] = $videoLd;
                     }
 
                     return $meta;
@@ -468,6 +574,17 @@ class SeoCatalog
                     $meta['image'] = $prog->thumb ? (str_starts_with($prog->thumb, 'http') ? $prog->thumb : $base.$prog->thumb) : $meta['image'];
                     $meta['h1'] = "برنامج {$prog->title}";
                     $meta['body'] = $meta['description'];
+                    $meta['facts'] = [
+                        "المدة: {$prog->days} يوم",
+                        "وقت التمرين اليومي: {$prog->minutes} دقيقة",
+                        "المستوى: {$prog->level}",
+                        'أول 3 أيام مجانًا للتجربة قبل الاشتراك.',
+                    ];
+                    $progFaqs = [
+                        ['q' => "برنامج {$prog->title} كام يوم وبياخد وقت قد إيه؟", 'a' => "البرنامج مدته {$prog->days} يوم، والتمرينة اليومية بتاخد {$prog->minutes} دقيقة تقريبًا (مستوى {$prog->level})."],
+                        ['q' => "هل ينفع أجرّب برنامج {$prog->title} ببلاش الأول؟", 'a' => 'آه، أول 3 أيام مفتوحين مجانًا بالمؤقّت والفيديوهات عشان تجرّب قبل ما تشترك.'],
+                    ];
+                    $meta['faqs'] = $progFaqs;
                     $meta['graph'][] = self::breadcrumb($base, [['الرئيسية', '/'], ['البرامج', '/programs'], [$prog->title, $path]]);
                     $course = [
                         '@type' => 'Course',
@@ -486,6 +603,7 @@ class SeoCatalog
                         ];
                     }
                     $meta['graph'][] = $course;
+                    $meta['graph'][] = self::faqSchema($progFaqs);
 
                     return $meta;
                 }
@@ -501,6 +619,21 @@ class SeoCatalog
         $meta['description'] = 'الصفحة اللي بتدوّر عليها مش موجودة على موقع فورمة.';
 
         return $meta;
+    }
+
+    /**
+     * @param  list<array{q: string, a: string}>  $items
+     */
+    private static function faqSchema(array $items): array
+    {
+        return [
+            '@type' => 'FAQPage',
+            'mainEntity' => array_map(fn ($f) => [
+                '@type' => 'Question',
+                'name' => $f['q'],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
+            ], $items),
+        ];
     }
 
     private static function breadcrumb(string $base, array $items): array

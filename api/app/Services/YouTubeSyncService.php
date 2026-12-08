@@ -54,6 +54,7 @@ class YouTubeSyncService
         $created = 0;
         $updated = 0;
         $skipped = 0;
+        $createdSlugs = [];
 
         $homepageByYtId = array_flip(DriveExerciseCatalog::HOMEPAGE_YOUTUBE_IDS);
         $nextSort = max(100, (int) Exercise::withTrashed()->max('sort') + 1);
@@ -128,8 +129,9 @@ class YouTubeSyncService
             $category = self::categorize($rawTitle, $description);
             $seconds = (int) ($item['seconds'] ?? ($isShort ? 35 : $this->guessLongSeconds($title)));
 
+            $slug = 'yt-'.strtolower($ytId);
             Exercise::create([
-                'slug' => 'yt-'.strtolower($ytId),
+                'slug' => $slug,
                 'title' => $title,
                 'hook' => $title,
                 'category' => $category,
@@ -152,6 +154,7 @@ class YouTubeSyncService
                 'sort' => $nextSort++,
             ]);
             $created++;
+            $createdSlugs[] = $slug;
         }
 
         return [
@@ -159,6 +162,7 @@ class YouTubeSyncService
             'created' => $created,
             'updated' => $updated,
             'skipped' => $skipped,
+            'created_slugs' => $createdSlugs,
         ];
     }
 

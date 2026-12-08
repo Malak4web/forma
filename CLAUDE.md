@@ -187,6 +187,12 @@
   - سحب القناة كلها (68 فيديو: 66 Shorts + 2 طويل) وتصنيفهم أوتوماتيك في `YouTubeSyncService` + أمر `php artisan forma:sync-youtube` (و`--full` للسحب الكامل) من غير الحاجة لـ API key (RSS feed يومي + InnerTube pagination للـ full). الإجمالي 127 فيديو شغّالين بجد.
   - تحديث يومي أوتوماتيك بطريقتين: Laravel Scheduler في `api/routes/console.php` (4 الفجر بتوقيت القاهرة) + GitHub Actions workflow يومي (`.github/workflows/sync-youtube.yml`) بيدخل على Hostinger يشغّل `forma:sync-youtube`، بالإضافة لتشغيل `--full` مع كل deploy في `deploy.yml` وزرار «↻ تحديث من يوتيوب» في `/admin/exercises`.
   - تحسين مشغّل الفيديو والفرونت: `embedUrl()` لليوتيوب بالصوت بعد الضغط على Play، دعم العناوين العربي والإنجليزي في `ReelCard`/`Exercise`/`MExercise`، و`referrerpolicy="no-referrer"` لصور درايف ويوتيوب. 59 تست PHPUnit بتعدّي + بيلد الفرونت سليم.
+- [x] (8 ديس 2026) **ترقية كاملة للـ AEO والـ GEO**:
+  - إصلاح `Setting::getValue` → `Setting::get` في `SeoController`.
+  - إضافة `<link rel="alternate" type="text/plain" title="LLMs.txt">` في كل صفحة + فتح `robots.txt` لباقي بوتات الـ AI (`Claude-SearchBot`, `Claude-Web`, `Applebot-Extended`, `Meta-ExternalAgent`, `Amazonbot`, `DuckAssistBot`, `Bingbot`) + إشارة `# LLMs:`.
+  - إثراء `<noscript>` بـ HTML دلالي منظم للبوتات اللي مبتشغّلش JS (حقائق، خطوات، أسئلة وأجوبة `<dl>`، ولينكات الصفحات الفرعية في صفحات الفهارس).
+  - ترقية JSON-LD: `SearchAction` على `WebSite` (مع دعم `/library?q=` في `Library.vue`/`MLibrary.vue`)، `knowsAbout` + `areaServed` على `Organization`، `SpeakableSpecification`، `FAQPage` على التمارين والبرامج والحاسبات، `VideoObject` بـ `embedUrl` لليوتيوب و`contentUrl` لدرايف و`published_at`، و`Article` بدل `HowTo` لفيديوهات الأكل و«جوه جسمك».
+  - ربط IndexNow أوتوماتيك بعد كل سحب يومي لليوتيوب (`FormaSyncYouTube`) لفهرسة الفيديوهات الجديدة في Bing وChatGPT Search في نفس اليوم.
 - ملاحظة: `php artisan` على جهاز عمرو بياخد ~60 ثانية عشان يقوم (غالبًا OneDrive/Defender على `vendor`) — شغّل التستات بـ `php vendor/bin/phpunit` في الخلفية.
 - ملاحظة: (19 نوف) CLAUDE.md كان اتحفظ بترميز بايظ (UTF-8 اتقرا cp1256) في commit لوحة الأدمن — اتصلّح. أي سكريبت بيكتب الملف ده لازم يكتب UTF-8.
 - [ ] الجاي: إشعارات لما الكوتش يرد (Web Push/واتساب)، صور قبل/بعد في المتابعة، رفع الفيديوهات الحقيقية + مشغّل فيديو، إرسال النظام على الواتساب للـ Leads (`TODO(whatsapp)` في `LeadController`)، نسيت الباسورد، لوحة أدمن أوسع (Leads، المحتوى)، الدومين والاستضافة.
