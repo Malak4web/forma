@@ -259,6 +259,7 @@ class YouTubeSyncService
                     ->withHeaders([
                         'User-Agent' => self::USER_AGENT,
                         'Accept-Language' => 'ar,en;q=0.9',
+                        'Cookie' => 'CONSENT=YES+cb; SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVuIAEaBgiAo_CmBg',
                     ])
                     ->get($url);
 
