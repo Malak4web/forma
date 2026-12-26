@@ -6,11 +6,26 @@ import MAppBar from '../mobile/MAppBar.vue'
 import { MOBILE } from '../mobile/device.js'
 import SxIcon from '../components/SxIcon.vue'
 import { FOODS, FOOD_CATS, foodBySlug } from '../calories/data.js'
+import { store, toast } from '../stores/app.js'
 import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const food = computed(() => foodBySlug(route.params.slug))
 const qty = ref(1)
+const userWeight = computed(() => Number(store.calc?.weight) || Number(store.weights.at(-1)?.kg) || 80)
+
+function addToPlate() {
+  if (!food.value) return
+  const KEY = 'forma:plate:v1'
+  let arr = []
+  try { arr = JSON.parse(localStorage.getItem(KEY) || '[]') } catch { arr = [] }
+  if (!Array.isArray(arr)) arr = []
+  const row = arr.find((x) => x.slug === food.value.slug)
+  if (row) row.qty = Math.round((row.qty + qty.value) * 10) / 10
+  else arr.push({ slug: food.value.slug, qty: qty.value })
+  try { localStorage.setItem(KEY, JSON.stringify(arr)) } catch { /* ignore */ }
+  toast(`اتضاف ${food.value.name} (${qty.value}×) للطبق ✓`)
+}
 
 watchEffect(() => {
   if (!food.value) return
@@ -30,15 +45,16 @@ const scaled = computed(() => {
   if (!f) return null
   const m = qty.value
   const kcal = Math.round(f.kcal * m)
+  const k = (userWeight.value || 80) / 80
   return {
     grams: Math.round(f.grams * m),
     kcal,
     p: Math.round(f.p * m * 10) / 10,
     c: Math.round(f.c * m * 10) / 10,
     f: Math.round(f.f * m * 10) / 10,
-    walkMin: Math.max(2, Math.round(kcal / 4.5)),
-    runMin: Math.max(1, Math.round(kcal / 11)),
-    ropeMin: Math.max(1, Math.round(kcal / 12.5)),
+    walkMin: kcal ? Math.max(1, Math.round(kcal / (4.5 * k))) : 0,
+    runMin: kcal ? Math.max(1, Math.round(kcal / (11 * k))) : 0,
+    ropeMin: kcal ? Math.max(1, Math.round(kcal / (12.5 * k))) : 0,
   }
 })
 
@@ -83,7 +99,7 @@ const presets = [0.5, 1, 1.5, 2]
         <div class="fd-head">
           <h2>احسب الكمية اللي <span class="hl">أكلتها</span></h2>
           <div class="fd-presets">
-            <button v-for="p in presets" :key="p" type="button" :class="{ on: qty === p }" @click="qty = p">{{ p }}×</button>
+            <button v-for="p in presets" :key="p" type="button" :aria-pressed="qty === p" :class="{ on: qty === p }" @click="qty = p">{{ p }}×</button>
           </div>
         </div>
 
@@ -94,10 +110,10 @@ const presets = [0.5, 1, 1.5, 2]
           <div><b class="num">{{ scaled.f }}g</b><span>دهون</span></div>
         </div>
 
-        <div class="sx-bar">
-          <i class="p" :style="{ flex: macroPcts.p || 1 }"></i>
-          <i class="c" :style="{ flex: macroPcts.c || 1 }"></i>
-          <i class="f" :style="{ flex: macroPcts.f || 1 }"></i>
+        <div v-if="scaled.kcal > 0" class="sx-bar">
+          <i class="p" :style="{ flex: macroPcts.p }"></i>
+          <i class="c" :style="{ flex: macroPcts.c }"></i>
+          <i class="f" :style="{ flex: macroPcts.f }"></i>
         </div>
         <div class="sx-bar-l">
           <span><i style="background: var(--amber)"></i>بروتين <b class="num">{{ macroPcts.p }}%</b></span>
@@ -106,8 +122,8 @@ const presets = [0.5, 1, 1.5, 2]
           <span>الوزن التقريبي <b class="num">{{ scaled.grams }}g</b></span>
         </div>
 
-        <div class="fd-burn">
-          <h3>محتاجة كام عشان تتحرق؟ <small>(لشخص ~80 كجم)</small></h3>
+        <div v-if="scaled.kcal > 0" class="fd-burn">
+          <h3>محتاجة كام عشان تتحرق؟ <small>(لوزن ~{{ userWeight }} كجم)</small></h3>
           <div class="fd-burn-g">
             <div><b class="num">{{ scaled.walkMin }}</b><span>دقيقة مشي</span></div>
             <div><b class="num">{{ scaled.runMin }}</b><span>دقيقة جري</span></div>
@@ -123,8 +139,9 @@ const presets = [0.5, 1, 1.5, 2]
         <p v-if="food.note" class="fd-note">{{ food.note }}</p>
 
         <div class="fd-ctas">
-          <RouterLink to="/calculator" class="btn btn-primary">احسب احتياجك اليومي ببلاش</RouterLink>
-          <RouterLink to="/calories" class="btn btn-ghost">رجوع لدليل الأكل وحاسبة الطبق</RouterLink>
+          <button type="button" class="btn btn-primary" @click="addToPlate">+ ضيف للطبق ({{ qty }}×)</button>
+          <RouterLink to="/calories" class="btn btn-ghost">افتح حاسبة الطبق</RouterLink>
+          <RouterLink to="/calculator" class="btn btn-ghost">احسب احتياجك اليومي</RouterLink>
         </div>
       </div>
     </section>
@@ -147,7 +164,7 @@ const presets = [0.5, 1, 1.5, 2]
 .fd-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .fd-head h2 { font-size: clamp(1.5rem, 5vw, 2rem); }
 .fd-presets { display: flex; gap: 8px; }
-.fd-presets button { min-width: 48px; height: 38px; border-radius: 8px; border: 1.5px solid #333; background: #161616; color: #fff; font-weight: 900; cursor: pointer; }
+.fd-presets button { min-width: 50px; height: 42px; border-radius: 8px; border: 1.5px solid #333; background: #161616; color: #fff; font-weight: 900; cursor: pointer; }
 .fd-presets button.on { background: var(--orange); border-color: var(--orange); color: #0a0a0a; }
 .fd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .fd-stats div { display: grid; justify-items: center; padding: 14px 6px; border-radius: 6px; background: #161616; border: 1px solid #262626; }

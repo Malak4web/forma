@@ -4,11 +4,14 @@ import { ref, computed } from 'vue'
 import { programDay } from '../data.js'
 import { store, nextWorkout, doneDays, hasAccess, greeting, logWeight, setWater, toggleMeal, logOf, ymd, streak, toast } from '../stores/app.js'
 import { todayMeals, todayScore, lastDays, WATER_GOAL, WD1, fmtDay, ago, daysAgo } from '../member.js'
+import { isGoalPositive } from '../utils.js'
 
 defineProps({ mobile: Boolean })
 
 const firstName = computed(() => store.user?.name?.split(' ')[0])
 const today = ymd()
+const userGoal = computed(() => store.user?.goal || store.calc?.input?.goal)
+const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 /* workout */
 const next = computed(() => nextWorkout())
@@ -76,26 +79,26 @@ const explore = [
 
     <!-- today's score -->
     <div class="score" role="list" aria-label="يومك">
-      <div class="sc" :class="{ ok: score.workout }" role="listitem">
+      <button type="button" class="sc" :class="{ ok: score.workout }" role="listitem" @click="jump('mt-workout')">
         <span class="ic">🏋️</span>
         <div><b>{{ score.workout ? 'اتمرنت ✓' : 'لسه' }}</b><small>التمرين</small></div>
-      </div>
-      <div class="sc" :class="{ ok: score.mealsTotal && score.mealsDone >= score.mealsTotal }" role="listitem">
+      </button>
+      <button type="button" class="sc" :class="{ ok: score.mealsTotal && score.mealsDone >= score.mealsTotal }" role="listitem" @click="jump('mt-meals')">
         <span class="ic">🍽️</span>
         <div><b class="num">{{ score.mealsDone }}/{{ score.mealsTotal || '–' }}</b><small>الوجبات</small></div>
         <i class="bar"><i :style="{ width: (score.mealsTotal ? (score.mealsDone / score.mealsTotal) * 100 : 0) + '%' }"></i></i>
-      </div>
-      <div class="sc" :class="{ ok: score.water >= WATER_GOAL }" role="listitem">
+      </button>
+      <button type="button" class="sc" :class="{ ok: score.water >= WATER_GOAL }" role="listitem" @click="jump('mt-water')">
         <span class="ic">💧</span>
         <div><b class="num">{{ score.water }}/{{ WATER_GOAL }}</b><small>كوبايات مية</small></div>
         <i class="bar"><i :style="{ width: Math.min(100, (score.water / WATER_GOAL) * 100) + '%' }"></i></i>
-      </div>
+      </button>
     </div>
 
     <div class="cols">
       <div class="main">
         <!-- workout -->
-        <article v-if="p && day" class="card wk" :class="{ fin: trainedToday }">
+        <article v-if="p && day" id="mt-workout" class="card wk" :class="{ fin: trainedToday }">
           <div class="c-h">
             <h2>{{ trainedToday ? 'تمرين النهارده خلص 💪' : 'تمرين النهارده' }}</h2>
             <RouterLink :to="`/programs/${p.id}`" class="lnk">{{ p.title }} ‹</RouterLink>
@@ -115,7 +118,7 @@ const explore = [
         </article>
 
         <!-- meals -->
-        <article class="card ml">
+        <article id="mt-meals" class="card ml">
           <div class="c-h">
             <h2>أكلك النهارده</h2>
             <RouterLink v-if="plan" :to="plan.diet.slug === 'balanced' ? '/free-plan' : `/diets/${plan.diet.slug}`" class="lnk">{{ plan.diet.name }} ‹</RouterLink>
@@ -129,12 +132,14 @@ const explore = [
             </div>
             <ul class="meals">
               <li v-for="(m, i) in plan.meals" :key="i">
-                <button type="button" class="tick" :class="{ on: log.meals.includes(i) }" :aria-pressed="log.meals.includes(i)" :aria-label="`${m.label}: ${log.meals.includes(i) ? 'اتاكلت' : 'لسه'}`" @click="toggleMeal(i)">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                <button type="button" class="meal-row" :class="{ on: log.meals.includes(i) }" :aria-pressed="log.meals.includes(i)" @click="toggleMeal(i)">
+                  <span class="tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                  </span>
+                  <span class="mi">{{ m.icon }}</span>
+                  <span class="mx"><small>{{ m.label }}</small><b>{{ m.n }}</b></span>
+                  <span v-if="m.kcal" class="mk num">{{ m.kcal }}</span>
                 </button>
-                <span class="mi">{{ m.icon }}</span>
-                <span class="mx"><small>{{ m.label }}</small><b>{{ m.n }}</b></span>
-                <span v-if="m.kcal" class="mk num">{{ m.kcal }}</span>
               </li>
             </ul>
             <p v-if="plan.scale && Math.abs(plan.scale) >= 5" class="note">الكميات المكتوبة على نظام عام — {{ plan.scale > 0 ? 'زوّد' : 'قلّل' }} كل وجبة حوالي <span class="num">{{ Math.abs(plan.scale) }}%</span>. السعرات تقريبية.</p>
@@ -186,13 +191,16 @@ const explore = [
         </RouterLink>
 
         <!-- water -->
-        <article class="card wa">
+        <article id="mt-water" class="card wa">
           <div class="c-h">
             <h2>المية</h2>
-            <span class="muted"><span class="num">{{ (log.water * 0.25).toFixed(log.water % 4 ? 2 : 0) }}</span> لتر من <span class="num">2</span></span>
+            <span class="muted">
+              <span class="num">{{ (log.water * 0.25).toFixed(log.water % 4 ? 2 : 0) }}</span> لتر من <span class="num">2</span>
+              <b v-if="log.water > WATER_GOAL" class="wa-extra">+{{ log.water - WATER_GOAL }}</b>
+            </span>
           </div>
           <div class="cups">
-            <button v-for="n in WATER_GOAL" :key="n" type="button" class="cup" :class="{ on: log.water >= n }" :aria-label="`${n} كوباية`" @click="setWater(log.water >= n && log.water === n ? n - 1 : n)">
+            <button v-for="n in WATER_GOAL" :key="n" type="button" class="cup" :class="{ on: log.water >= n }" :aria-label="`${n} كوباية`" @click="setWater(log.water === n ? n - 1 : n)">
               <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 3h18l-2.2 23a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z" /><path class="fill" d="M5.6 12h12.8l-1.5 14.2a1 1 0 0 1-1 .9H8.1a1 1 0 0 1-1-.9z" /></svg>
             </button>
           </div>
@@ -213,7 +221,7 @@ const explore = [
               <b class="num big">{{ lastW?.kg ?? '—' }}</b><span class="muted"> كجم</span>
               <small v-if="lastW" class="muted d">{{ ago(lastW.date) }}</small>
             </div>
-            <span v-if="diff !== null" class="delta" :class="{ down: diff < 0 }"><span class="num">{{ diff > 0 ? '+' : '' }}{{ diff }}</span> من البداية</span>
+            <span v-if="diff !== null" class="delta" :class="{ down: isGoalPositive(diff, userGoal) === true }"><span class="num">{{ diff > 0 ? '+' : '' }}{{ diff }}</span> من البداية</span>
           </div>
           <svg v-if="spark" viewBox="-2 -3 104 36" class="spark" preserveAspectRatio="none" aria-hidden="true"><polyline :points="spark" /></svg>
           <form class="wt-f" @submit.prevent="saveWeight">
@@ -239,8 +247,8 @@ const explore = [
           <div class="legend"><span><i class="l1"></i>تمرين</span><span><i class="l2"></i>أكل</span><span><i class="l3"></i>مية</span></div>
         </RouterLink>
 
-        <!-- explore: everything outside today -->
-        <nav class="card xp" aria-label="استكشف">
+        <!-- explore: everything outside today (desktop only; mobile uses app shell) -->
+        <nav v-if="!mobile" class="card xp" aria-label="استكشف">
           <div class="c-h"><h2>استكشف</h2></div>
           <RouterLink v-for="x in explore" :key="x.to" :to="x.to" class="xp-r">
             <span><b>{{ x.t }}</b><small>{{ x.d }}</small></span>
@@ -270,7 +278,8 @@ const explore = [
 
 /* score */
 .score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sc { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: #141414; border: 1px solid #222; overflow: hidden; }
+.sc { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: #141414; border: 1px solid #222; overflow: hidden; text-align: start; transition: border-color .15s, transform .1s; }
+.sc:active { transform: scale(.97); }
 .sc .ic { font-size: 1.3rem; }
 .sc div { display: grid; line-height: 1.15; min-width: 0; }
 .sc b { font-size: 1.05rem; }
@@ -322,17 +331,18 @@ const explore = [
 .kc b { font-size: 1.35rem; color: var(--orange); }
 .kc .num { font-size: 1.05rem; }
 .meals { list-style: none; margin: 0; padding: 0; display: grid; }
-.meals li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #1f1f1f; }
-.tick { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid #3a3a3a; display: grid; place-items: center; transition: background .15s, border-color .15s, transform .1s; }
-.tick:active { transform: scale(.9); }
-.tick svg { width: 18px; height: 18px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.tick.on { background: var(--orange); border-color: var(--orange); }
-.tick.on svg { stroke: #0a0a0a; }
+.meals li { border-top: 1px solid #1f1f1f; }
+.meal-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 10px 4px; text-align: start; transition: background-color .12s; border-radius: 10px; }
+.meal-row:active { background: rgba(255,255,255,.04); }
+.tick { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid #3a3a3a; display: grid; place-items: center; transition: background .15s, border-color .15s, transform .1s; }
+.tick svg { width: 17px; height: 17px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.meal-row.on .tick { background: var(--orange); border-color: var(--orange); }
+.meal-row.on .tick svg { stroke: #0a0a0a; }
 .mi { font-size: 1.2rem; width: 26px; text-align: center; flex: none; }
 .mx { flex: 1; display: grid; min-width: 0; }
 .mx small { font-size: .7rem; font-weight: 800; color: var(--muted); }
-.mx b { font-size: .9rem; font-weight: 700; line-height: 1.5; }
-.tick.on ~ .mx b { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,106,0,.6); }
+.mx b { font-size: .92rem; font-weight: 700; line-height: 1.5; }
+.meal-row.on .mx b { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,106,0,.6); }
 .mk { font-size: 1.15rem; color: var(--amber); }
 .note { font-size: .76rem; color: var(--muted); }
 .empty { display: grid; gap: 10px; justify-items: start; }
@@ -355,10 +365,13 @@ const explore = [
 .co.locked li::before { content: '✓ '; color: var(--orange); font-weight: 900; }
 
 /* water */
-.cups { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.cup { aspect-ratio: .8; display: grid; place-items: center; border-radius: 10px; transition: transform .1s; }
-.cup:active { transform: scale(.88); }
-.cup svg { width: 100%; max-width: 30px; height: auto; }
+.wa-extra { margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; background: rgba(79,195,255,.16); color: #4fc3ff; font-size: .72rem; }
+.cups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (min-width: 960px) { .cups { grid-template-columns: repeat(8, 1fr); gap: 4px; } }
+.cup { min-height: 46px; display: grid; place-items: center; border-radius: 12px; background: #181818; border: 1px solid #242424; transition: transform .1s, border-color .15s; }
+.cup.on { border-color: rgba(79,195,255,.4); background: rgba(79,195,255,.08); }
+.cup:active { transform: scale(.9); }
+.cup svg { width: 24px; height: auto; }
 .cup path { fill: none; stroke: #444; stroke-width: 1.8; stroke-linejoin: round; }
 .cup .fill { fill: transparent; stroke: none; transition: fill .2s; }
 .cup.on path { stroke: #4fc3ff; }

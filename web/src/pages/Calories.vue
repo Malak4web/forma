@@ -55,20 +55,26 @@ const plateItems = computed(() =>
   }),
 )
 
+const userWeight = computed(() => Number(store.calc?.weight) || Number(store.weights.at(-1)?.kg) || 80)
+const burnFactor = computed(() => userWeight.value / 80)
+
 const totals = computed(() => {
   const kcal = plateItems.value.reduce((s, x) => s + x.tKcal, 0)
   const p = Math.round(plateItems.value.reduce((s, x) => s + x.tP, 0))
   const c = Math.round(plateItems.value.reduce((s, x) => s + x.tC, 0))
   const f = Math.round(plateItems.value.reduce((s, x) => s + x.tF, 0))
-  return { kcal, p, c, f, walkMin: Math.round(kcal / 4.5), runMin: Math.round(kcal / 11) }
+  const k = burnFactor.value || 1
+  return { kcal, p, c, f, walkMin: kcal ? Math.round(kcal / (4.5 * k)) : 0, runMin: kcal ? Math.round(kcal / (11 * k)) : 0 }
 })
 
 const dailyTarget = computed(() => {
+  if (store.calc?.kcal) return store.calc.kcal
   if (!store.calc) return null
-  try { return calcCalories(store.calc).target } catch { return null }
+  try { return calcCalories(store.calc).kcal } catch { return null }
 })
-const targetPct = computed(() => (dailyTarget.value ? Math.min(100, Math.round((totals.value.kcal / dailyTarget.value) * 100)) : 0))
+const targetPct = computed(() => (dailyTarget.value ? Math.round((totals.value.kcal / dailyTarget.value) * 100) : 0))
 const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
+const scrollToPlate = () => document.getElementById('plate-sec')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 </script>
 
 <template>
@@ -93,7 +99,7 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
     </header>
 
     <!-- ───── MEAL BUILDER (PLATE) ───── -->
-    <section class="wrap plate-sec">
+    <section id="plate-sec" class="wrap plate-sec">
       <div class="plate-box" :class="{ empty: !plateItems.length }">
         <header class="plate-h">
           <div>
@@ -115,16 +121,16 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
             <div><b class="num">{{ totals.f }}g</b><span>دهون</span></div>
           </div>
 
-          <div v-if="dailyTarget" class="plate-bar">
+          <div v-if="dailyTarget" class="plate-bar" :class="{ over: targetPct > 100 }">
             <div class="plate-bar-t">
               <span>نسبة من هدفك اليومي (<b class="num">{{ dailyTarget }}</b> سعرة)</span>
               <b class="num">{{ targetPct }}%</b>
             </div>
-            <div class="plate-track"><i :style="{ width: targetPct + '%' }"></i></div>
+            <div class="plate-track"><i :style="{ width: Math.min(100, targetPct) + '%' }"></i></div>
           </div>
 
           <p class="plate-burn">
-            الحرق التقريبي لشخص 80 كجم: <b class="num">{{ totals.walkMin }}</b> دقيقة مشي · أو <b class="num">{{ totals.runMin }}</b> دقيقة جري.
+            الحرق التقريبي لوزن <b class="num">{{ userWeight }}</b> كجم: <b class="num">{{ totals.walkMin }}</b> دقيقة مشي · أو <b class="num">{{ totals.runMin }}</b> دقيقة جري.
           </p>
 
           <ul class="plate-list">
@@ -162,8 +168,8 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
         </select>
       </div>
 
-      <div class="sx-chips" role="tablist">
-        <button v-for="c in FOOD_CATS" :key="c.id" :class="{ on: cat === c.id }" @click="cat = c.id">
+      <div class="sx-chips" role="group" aria-label="تصنيف الأكلات">
+        <button v-for="c in FOOD_CATS" :key="c.id" :aria-pressed="cat === c.id" :class="{ on: cat === c.id }" @click="cat = c.id">
           <span>{{ c.label }}</span>
         </button>
       </div>
@@ -171,7 +177,10 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
 
     <!-- ───── FOODS GRID ───── -->
     <section class="wrap">
-      <p v-if="!filtered.length" class="sx-empty">مفيش أكلة بالاسم ده — جرّب كلمة تانية زي «كشري» أو «فراخ» أو «فول».</p>
+      <div v-if="!filtered.length" class="sx-empty">
+        <p>مفيش أكلة بالاسم ده — جرّب كلمة تانية زي «كشري» أو «فراخ» أو «فول».</p>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top: 10px" @click="q = ''; cat = 'all'">اعرض كل الأكلات</button>
+      </div>
       <div v-else class="cal-grid">
         <article v-for="x in filtered" :key="x.slug" class="cal-card" :class="{ picked: qtyInPlate(x.slug) > 0 }">
           <RouterLink :to="`/calories/${x.slug}`" class="cal-top">
@@ -192,10 +201,12 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
           <p class="cal-swap"><b>البديل الأصح:</b> {{ x.swap }}</p>
 
           <footer class="cal-f">
-            <button type="button" class="cal-add" :class="{ on: qtyInPlate(x.slug) > 0 }" @click="addToPlate(x.slug)">
-              <template v-if="qtyInPlate(x.slug)">✓ في الطبق ({{ qtyInPlate(x.slug) }}×) · زوّد</template>
-              <template v-else>+ ضيف للطبق</template>
-            </button>
+            <div v-if="qtyInPlate(x.slug)" class="cal-step" dir="ltr">
+              <button type="button" aria-label="قلّل" @click="stepQty(x.slug, -0.5)">−</button>
+              <span class="num">{{ qtyInPlate(x.slug) }}×</span>
+              <button type="button" aria-label="زوّد" @click="stepQty(x.slug, 0.5)">+</button>
+            </div>
+            <button v-else type="button" class="cal-add" @click="addToPlate(x.slug)">+ ضيف للطبق</button>
             <RouterLink :to="`/calories/${x.slug}`" class="cal-more" aria-label="تفاصيل الأكلة">التفاصيل <SxIcon name="left" /></RouterLink>
           </footer>
         </article>
@@ -203,6 +214,12 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
 
       <p class="cal-note">كل السعرات والماكروز تقريبية إرشادية وتختلف حسب طريقة الطبخ وكمية الزيت أو السمنة. عايز تعرف احتياجك اليومي؟ <RouterLink to="/calculator">جرّب حاسبة السعرات ببلاش ←</RouterLink></p>
     </section>
+
+    <!-- Floating Plate Summary Bar -->
+    <button v-if="plateItems.length" type="button" class="plate-fab" @click="scrollToPlate">
+      <span>🍽️ طبقك (<b class="num">{{ plateItems.length }}</b>): <b class="num">{{ totals.kcal }}</b> سعرة · <b class="num">{{ totals.p }}g</b> بروتين</span>
+      <strong>عرض ↑</strong>
+    </button>
   </div>
 </template>
 
@@ -222,6 +239,8 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
 .plate-bar-t b { color: var(--amber); }
 .plate-track { height: 8px; border-radius: 999px; background: #222; overflow: hidden; }
 .plate-track i { display: block; height: 100%; background: var(--orange); transition: width .2s; }
+.plate-bar.over .plate-bar-t b { color: var(--danger); }
+.plate-bar.over .plate-track i { background: var(--danger); }
 .plate-burn { font-size: .86rem; color: rgba(255,255,255,.8); }
 .plate-burn b { color: var(--amber); font-size: 1.05rem; }
 .plate-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid #222; }
@@ -231,7 +250,7 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
 .pl-name b { font-size: .95rem; font-weight: 800; }
 .pl-name small { font-size: .78rem; color: var(--muted); }
 .pl-qty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.pl-qty button { width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid #333; background: #161616; color: #fff; font-weight: 900; font-size: 1rem; }
+.pl-qty button { width: 38px; height: 38px; border-radius: 9px; border: 1.5px solid #333; background: #161616; color: #fff; font-weight: 900; font-size: 1.05rem; }
 .pl-qty button:hover { border-color: var(--orange); color: var(--orange); }
 .pl-qty span { min-width: 34px; text-align: center; font-size: 1.05rem; color: var(--amber); }
 
@@ -260,7 +279,13 @@ const qtyInPlate = (slug) => plate.find((x) => x.slug === slug)?.qty || 0
 .cal-swap b { color: var(--amber); }
 .cal-f { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
 .cal-add { flex: 1; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--orange); background: transparent; color: var(--orange); font-weight: 800; font-size: .86rem; cursor: pointer; }
-.cal-add:hover, .cal-add.on { background: var(--orange); color: #0a0a0a; }
+.cal-add:hover { background: var(--orange); color: #0a0a0a; }
+.cal-step { flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 2px; border-radius: 8px; border: 1.5px solid var(--orange); background: rgba(255,106,0,.12); }
+.cal-step button { width: 36px; height: 34px; border-radius: 6px; background: var(--orange); color: #0a0a0a; font-weight: 900; font-size: 1.1rem; }
+.cal-step span { font-size: 1.15rem; color: #fff; }
+.plate-fab { position: fixed; z-index: 45; inset-inline: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 520px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; background: var(--orange); color: #0a0a0a; font-weight: 800; font-size: .88rem; box-shadow: 0 12px 32px rgba(0,0,0,.65); }
+.plate-fab .num { font-size: 1.15rem; }
+.plate-fab strong { font-family: var(--f-head); font-size: 1.1rem; white-space: nowrap; }
 .cal-more { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: .84rem; color: rgba(255,255,255,.8); padding: 6px 8px; }
 .cal-more svg { width: 15px; height: 15px; }
 .cal-more:hover { color: #fff; }

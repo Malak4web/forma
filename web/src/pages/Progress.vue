@@ -3,16 +3,22 @@
 import { ref, computed, onMounted } from 'vue'
 import MAppBar from '../mobile/MAppBar.vue'
 import { MOBILE } from '../mobile/device.js'
-import { store, logWeight, streak, coachApi, toast } from '../stores/app.js'
+import { store, logWeight, streak, coachApi, toast, ymd } from '../stores/app.js'
 import { lastDays, todayMeals, WATER_GOAL, WD1, ago } from '../member.js'
+import { isGoalPositive } from '../utils.js'
 
 /* stats */
+const today = ymd()
+const userGoal = computed(() => store.user?.goal || store.calc?.input?.goal)
 const ws = computed(() => store.weights)
 const last = computed(() => ws.value.at(-1))
 const diff = computed(() => (ws.value.length > 1 ? +(ws.value.at(-1).kg - ws.value[0].kg).toFixed(1) : null))
 const streakN = computed(() => streak())
 const days35 = computed(() => lastDays(35))
 const workouts30 = computed(() => days35.value.slice(-30).filter((d) => d.workout).length)
+const pickedDot = ref(null)
+const pickedDay = ref(null)
+const savingW = ref(false)
 
 /* weight chart */
 const W = MOBILE ? 340 : 600, H = MOBILE ? 190 : 220, P = { l: 34, r: 10, t: 12, b: 24 }
@@ -35,7 +41,8 @@ const kg = ref('')
 async function save() {
   const v = Number(kg.value)
   if (!v || v < 30 || v > 300) return toast('اكتب وزنك بالكيلو', 'err')
-  try { await logWeight(v); kg.value = ''; toast('اتسجّل ✓') } catch (e) { toast(e.message, 'err') }
+  savingW.value = true
+  try { await logWeight(v); kg.value = ''; toast('اتسجّل ✓') } catch (e) { toast(e.message, 'err') } finally { savingW.value = false }
 }
 
 /* calendar: 5 weeks, level = how many of (workout, meals, water) were done */
@@ -71,7 +78,7 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
 
       <div class="stats">
         <div class="st"><b class="num">{{ last?.kg ?? '—' }}</b><span>وزنك دلوقتي</span></div>
-        <div class="st"><b class="num" :class="{ down: diff !== null && diff < 0 }">{{ diff === null ? '—' : (diff > 0 ? '+' : '') + diff }}</b><span>من البداية (كجم)</span></div>
+        <div class="st"><b class="num" :class="{ down: isGoalPositive(diff, userGoal) === true }">{{ diff === null ? '—' : (diff > 0 ? '+' : '') + diff }}</b><span>من البداية (كجم)</span></div>
         <div class="st"><b class="num">{{ streakN }}</b><span>يوم ورا بعض 🔥</span></div>
         <div class="st"><b class="num">{{ workouts30 }}</b><span>تمرين في 30 يوم</span></div>
       </div>
@@ -87,14 +94,15 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
             </g>
             <path :d="chart.area" fill="url(#wg)" />
             <path :d="chart.line" class="ln" />
-            <circle v-for="(d, i) in chart.dots" :key="i" :cx="d.x" :cy="d.y" :r="i === chart.dots.length - 1 ? 6 : 3.5" class="dt"><title>{{ d.date }}: {{ d.kg }} كجم</title></circle>
+            <circle v-for="(d, i) in chart.dots" :key="i" :cx="d.x" :cy="d.y" :r="pickedDot?.date === d.date || i === chart.dots.length - 1 ? 6 : 4" class="dt" :class="{ on: pickedDot?.date === d.date }" @click="pickedDot = d"><title>{{ d.date }}: {{ d.kg }} كجم</title></circle>
             <text :x="P.l" :y="H - 6" class="ax">{{ chart.first }}</text>
             <text :x="W - P.r" :y="H - 6" text-anchor="end" class="ax">{{ chart.lastD }}</text>
           </svg>
-          <p v-else class="muted empty">سجّل وزنك مرتين على الأقل (مرة كل أسبوع) وهتشوف المنحنى هنا.</p>
+          <p v-if="pickedDot" class="pick-readout"><span class="num">{{ pickedDot.date }}</span> · <b class="num amber">{{ pickedDot.kg }}</b> كجم</p>
+          <p v-else-if="!chart" class="muted empty">سجّل وزنك مرتين على الأقل (مرة كل أسبوع) وهتشوف المنحنى هنا.</p>
           <form class="wf" @submit.prevent="save">
             <input v-model="kg" class="input ltr" type="number" step="0.1" inputmode="decimal" :placeholder="last?.kg ?? '80'" aria-label="وزنك النهارده" />
-            <button class="btn btn-primary btn-sm">سجّل وزن النهارده</button>
+            <button class="btn btn-primary btn-sm" :disabled="savingW">{{ savingW ? '…' : 'سجّل وزن النهارده' }}</button>
           </form>
           <small class="muted">اوزن نفسك الصبح قبل الفطار ونفس اليوم كل أسبوع — الوزن بيتحرك يوم بيوم بسبب المية والأكل، المهم الاتجاه.</small>
         </section>
@@ -114,10 +122,11 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
             <div class="cal">
               <small v-for="(w, i) in WD1" :key="'h' + i" class="wh">{{ w }}</small>
               <span v-for="n in lead" :key="'p' + n" class="cell pad"></span>
-              <span v-for="c in cells" :key="c.date" class="cell" :class="'lv' + c.lv" :title="`${c.date}: ${c.workout ? 'تمرين · ' : ''}${c.meals} وجبات · ${c.water} كوبايات`">
+              <button v-for="c in cells" :key="c.date" type="button" class="cell" :class="['lv' + c.lv, { today: c.date === today, sel: pickedDay?.date === c.date }]" @click="pickedDay = c">
                 <span class="num">{{ c.d.getDate() }}</span>
-              </span>
+              </button>
             </div>
+            <p v-if="pickedDay" class="pick-readout"><span class="num">{{ pickedDay.date }}</span> · {{ pickedDay.workout ? 'اتمرنت ✓' : 'من غير تمرين' }} · <span class="num">{{ pickedDay.meals }}</span> وجبات · <span class="num">{{ pickedDay.water }}</span> مية</p>
             <div class="lg"><span>أقل</span><i class="cell lv0"></i><i class="cell lv1"></i><i class="cell lv2"></i><i class="cell lv3"></i><span>تمرين + أكل + مية</span></div>
           </section>
         </div>
@@ -137,9 +146,9 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
           </table>
         </div>
       </section>
-      <RouterLink v-else to="/coach?tab=checkin" class="card hint">
+      <RouterLink v-else :to="store.coach.access ? '/coach?tab=checkin' : '/pricing'" class="card hint">
         <b>📏 القياسات بتفرق أكتر من الميزان</b>
-        <small class="muted">ابعت مقاس وسطك مع متابعة الأسبوع — ساعات الوزن بيقف والوسط بيقل.</small>
+        <small class="muted">{{ store.coach.access ? 'ابعت مقاس وسطك مع متابعة الأسبوع — ساعات الوزن بيقف والوسط بيقل.' : 'اشترك مع الكوتش وتابع قياساتك أسبوع بأسبوع.' }}</small>
       </RouterLink>
     </div>
   </div>
@@ -166,7 +175,9 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
 .grid { stroke: #232323; stroke-width: 1; }
 .ax { fill: rgba(255,255,255,.5); font-family: var(--f-num); font-size: 13px; }
 .ln { fill: none; stroke: var(--orange); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.dt { fill: #0a0a0a; stroke: var(--orange); stroke-width: 2.5; }
+.dt { fill: #0a0a0a; stroke: var(--orange); stroke-width: 2.5; cursor: pointer; }
+.dt.on { fill: var(--amber); }
+.pick-readout { font-size: .82rem; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: #1a1a1a; border: 1px solid #2b2b2b; justify-self: start; }
 .empty { padding: 30px 0; text-align: center; }
 .wf { display: flex; gap: 8px; }
 .wf .input { flex: 1; min-width: 0; min-height: 44px; }
@@ -178,7 +189,8 @@ const meas = computed(() => checkins.value.filter((c) => c.waist_cm || c.chest_c
 .wh { text-align: center; font-size: .7rem; font-weight: 800; color: var(--muted); }
 .cell { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; background: #1b1b1b; }
 .cell .num { font-size: .85rem; color: rgba(255,255,255,.55); }
-.cell.pad { background: none; }
+.cell.today { outline: 2px solid #fff; outline-offset: -2px; }
+.cell.sel { outline: 2px solid var(--amber); }
 .lv1 { background: rgba(255,106,0,.28); }
 .lv2 { background: rgba(255,106,0,.55); }
 .lv3 { background: var(--orange); }

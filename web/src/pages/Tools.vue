@@ -4,10 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import MAppBar from '../mobile/MAppBar.vue'
 import { MOBILE } from '../mobile/device.js'
 import { applySeo } from '../seo.js'
-import { store } from '../stores/app.js'
+import { store, toast } from '../stores/app.js'
 
 const route = useRoute()
 const router = useRouter()
+const showMeasureTip = ref(false)
 
 const TOOLS = [
   {
@@ -127,6 +128,20 @@ const bmi = computed(() => {
   return { val, minIdeal, maxIdeal, status }
 })
 
+const bmiPct = computed(() => Math.max(4, Math.min(96, ((bmi.value.val - 15) / (36 - 15)) * 100)))
+const bfPct = computed(() => {
+  const [lo, hi] = form.sex === 'm' ? [6, 34] : [12, 42]
+  return Math.max(4, Math.min(96, ((bodyFat.value.pct - lo) / (hi - lo)) * 100))
+})
+
+function copyResult() {
+  let txt = ''
+  if (activeSlug.value === 'protein') txt = `احتياجي اليومي من البروتين: ${protein.value.min}–${protein.value.max} جم (فورمة)`
+  else if (activeSlug.value === 'body-fat') txt = `نسبة الدهون التقريبية: ${bodyFat.value.pct}% (${bodyFat.value.label}) — كتلة صافية ${bodyFat.value.leanKg} كجم (فورمة)`
+  else if (activeSlug.value === 'bmi') txt = `مؤشر كتلة الجسم BMI: ${bmi.value.val} (${bmi.value.status}) — الوزن الصحي ${bmi.value.minIdeal}–${bmi.value.maxIdeal} كجم (فورمة)`
+  else txt = `احتياجي اليومي من المية: ${water.value.liters} لتر (${water.value.cups} كوباية) (فورمة)`
+  navigator.clipboard?.writeText(txt).then(() => toast('النتيجة اتنسخت ✓'))
+}
 /* 4) Water */
 const water = computed(() => {
   const w = Math.max(35, Math.min(220, Number(form.weight) || 80))
@@ -158,8 +173,8 @@ const water = computed(() => {
     </header>
 
     <section class="wrap t-sec">
-      <div class="sx-chips" role="tablist">
-        <button v-for="t in TOOLS" :key="t.slug" :class="{ on: activeSlug === t.slug }" @click="pickTool(t.slug)">
+      <div class="sx-chips" role="tablist" aria-label="حاسبات اللياقة">
+        <button v-for="t in TOOLS" :key="t.slug" role="tab" :aria-selected="activeSlug === t.slug" :class="{ on: activeSlug === t.slug }" @click="pickTool(t.slug)">
           <span>{{ t.short }}</span>
         </button>
       </div>
@@ -168,7 +183,7 @@ const water = computed(() => {
         <!-- 1) PROTEIN -->
         <template v-if="activeSlug === 'protein'">
           <div class="t-grid">
-            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" min="35" max="220" class="t-in ltr" /></label>
+            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" inputmode="decimal" min="35" max="220" class="t-in ltr" /></label>
             <label>
               <span>هدفك</span>
               <select v-model="form.goal" class="t-in">
@@ -198,12 +213,15 @@ const water = computed(() => {
             <label><span>الوزن (كجم)</span><input v-model.number="form.weight" type="number" min="35" max="220" class="t-in ltr" /></label>
             <label><span>الطول (سم)</span><input v-model.number="form.height" type="number" min="130" max="230" class="t-in ltr" /></label>
             <label><span>محيط الوسط عند السُرة (سم)</span><input v-model.number="form.waist" type="number" min="50" max="180" class="t-in ltr" /></label>
-            <label><span>محيط الرقبة (سم)</span><input v-model.number="form.neck" type="number" min="25" max="60" class="t-in ltr" /></label>
-            <label v-if="form.sex === 'f'"><span>محيط الورك (سم)</span><input v-model.number="form.hip" type="number" min="60" max="180" class="t-in ltr" /></label>
+            <label><span>محيط الرقبة (سم)</span><input v-model.number="form.neck" type="number" inputmode="decimal" min="25" max="60" class="t-in ltr" /></label>
+            <label v-if="form.sex === 'f'"><span>محيط الورك (سم)</span><input v-model.number="form.hip" type="number" inputmode="decimal" min="60" max="180" class="t-in ltr" /></label>
           </div>
+          <button type="button" class="tip-btn" @click="showMeasureTip = !showMeasureTip">{{ showMeasureTip ? '− اخفي' : '+ إزاي تقيس صح بالمازورة؟' }}</button>
+          <p v-if="showMeasureTip" class="tip-box">الوسط: عند السُرة وأنت واقف مرتاح ومطلّع نفسك عادي من غير ما تشفط بطنك. الرقبة: تحت تفاحة آدم بشوية. الورك (للسيدات): عند أعرض منطقة.</p>
           <div class="t-res">
             <small>نسبة الدهون التقريبية (US Navy)</small>
             <b class="num">{{ bodyFat.pct }}%</b>
+            <div class="gauge" aria-hidden="true"><i class="g-dot" :style="{ left: bfPct + '%' }"></i></div>
             <p>التقييم: <b>{{ bodyFat.label }}</b> · كتلة دهون: <b class="num">{{ bodyFat.fatKg }} كجم</b> · كتلة صافية (عضل وعظم ومية): <b class="num">{{ bodyFat.leanKg }} كجم</b>.</p>
           </div>
         </template>
@@ -211,20 +229,21 @@ const water = computed(() => {
         <!-- 3) BMI -->
         <template v-else-if="activeSlug === 'bmi'">
           <div class="t-grid">
-            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" min="35" max="220" class="t-in ltr" /></label>
+            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" inputmode="decimal" min="35" max="220" class="t-in ltr" /></label>
             <label><span>طولك (سم)</span><input v-model.number="form.height" type="number" min="130" max="230" class="t-in ltr" /></label>
           </div>
           <div class="t-res">
             <small>مؤشر كتلة الجسم (BMI)</small>
             <b class="num">{{ bmi.val }}</b>
-            <p>الحالة: <b>{{ bmi.status }}</b> · نطاق الوزن الصحي التقريبي لطولك: <b class="num">{{ bmi.minIdeal }} – {{ bmi.maxIdeal }} كجم</b>. <small>(لو عندك كتلة عضلية عالية، الـ BMI لوحده مش كفاية — استخدم حاسبة نسبة الدهون).</small></p>
+            <div class="gauge" aria-hidden="true"><i class="g-dot" :style="{ left: bmiPct + '%' }"></i></div>
+            <p>الحالة: <b>{{ bmi.status }}</b> · نطاق الوزن الصحي التقريبي لطولك: <b class="num">{{ bmi.minIdeal }} – {{ bmi.maxIdeal }} كجم</b>. <small>(لو عندك كتلة عضلية عالية، الـ BMI لوحده مش كفاية — <button type="button" class="inline-lnk" @click="pickTool('body-fat')">استخدم حاسبة نسبة الدهون ←</button>)</small></p>
           </div>
         </template>
 
         <!-- 4) WATER -->
         <template v-else>
           <div class="t-grid">
-            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" min="35" max="220" class="t-in ltr" /></label>
+            <label><span>وزنك (كجم)</span><input v-model.number="form.weight" type="number" inputmode="decimal" min="35" max="220" class="t-in ltr" /></label>
             <label><span>مدة التمرين اليومي (دقيقة)</span><input v-model.number="form.trainMin" type="number" min="0" max="180" class="t-in ltr" /></label>
             <label class="t-chk"><input v-model="form.hot" type="checkbox" /><span>الجو حر / عرق كتير</span></label>
           </div>
@@ -237,6 +256,7 @@ const water = computed(() => {
 
         <div class="t-ctas">
           <RouterLink to="/calculator" class="btn btn-primary">احسب سعراتك وخد نظام أكل ببلاش</RouterLink>
+          <button type="button" class="btn btn-ghost" @click="copyResult">انسخ النتيجة</button>
           <RouterLink to="/calories" class="btn btn-ghost">دليل سعرات الأكل المصري</RouterLink>
         </div>
         <p class="t-disc">الأرقام دي تقريبية وإرشادية للأصحاء ومش بديل عن استشارة دكتور أو أخصائي تغذية.</p>
@@ -262,4 +282,9 @@ const water = computed(() => {
 .t-res p { font-size: .94rem; line-height: 1.8; color: rgba(255,255,255,.85); }
 .t-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
 .t-disc { font-size: .8rem; color: var(--muted); }
+.gauge { position: relative; height: 10px; border-radius: 99px; margin: 6px 0; direction: ltr; background: linear-gradient(90deg, #4fc3ff 0%, #3ddc84 32%, #ffb000 66%, #ff4d4d 100%); }
+.g-dot { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0a0a0a; translate: -50% -50%; box-shadow: 0 2px 8px rgba(0,0,0,.6); transition: left .25s ease; }
+.tip-btn { justify-self: start; font-weight: 800; font-size: .84rem; color: var(--amber); }
+.tip-box { font-size: .85rem; color: rgba(255,255,255,.82); padding: 10px 12px; border-radius: 8px; background: #161616; border-inline-start: 3px solid var(--amber); line-height: 1.7; }
+.inline-lnk { color: var(--orange); font-weight: 800; text-decoration: underline; padding: 0; }
 </style>

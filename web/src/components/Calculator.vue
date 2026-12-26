@@ -2,11 +2,12 @@
 import { reactive, computed, watch } from 'vue'
 import { goals, activities, calcCalories } from '../nutrition.js'
 import { store } from '../stores/app.js'
-import { dietSplit } from '../diets/data.js'
+import { dietSplit, dietBySlug } from '../diets/data.js'
 
 defineProps({ compact: Boolean })
 const f = reactive({ sex: 'm', age: 28, weight: 85, height: 175, act: 1.375, goal: 'loss', diet: 'balanced', ...(store.calc?.input || {}) })
 const res = computed(() => calcCalories(f, dietSplit(f.diet)))
+const selectedDiet = computed(() => dietBySlug(f.diet))
 watch([() => ({ ...f }), res], ([input, r]) => { store.calc = { ...store.calc, input, ...r, weight: input.weight } }, { immediate: true, deep: true })
 defineExpose({ f, res })
 </script>
@@ -31,18 +32,20 @@ defineExpose({ f, res })
       <label class="field"><span>نشاطك في اليوم</span>
         <select class="input" v-model.number="f.act"><option v-for="a in activities" :key="a.v" :value="a.v">{{ a.label }}</option></select>
       </label>
+      <slot name="form-extra" :input="f" :res="res" />
     </form>
 
     <div class="result" aria-live="polite">
-      <span class="r-label">احتياجك تقريبًا</span>
-      <div class="r-num"><span class="num">{{ res?.kcal ?? '—' }}</span><small>سعرة / يوم</small></div>
-      <div v-if="res" class="macros">
+      <span class="r-label">{{ selectedDiet?.noKcal ? 'نظام من غير عدّ سعرات' : 'احتياجك تقريبًا' }}</span>
+      <div v-if="!selectedDiet?.noKcal" class="r-num"><span class="num">{{ res?.kcal ?? '—' }}</span><small>سعرة / يوم</small></div>
+      <div v-else class="r-nokcal"><b>{{ selectedDiet.name }}</b><small>بيعتمد على نوعية الأكل مش أرقام السعرات</small></div>
+      <div v-if="res && !selectedDiet?.noKcal" class="macros">
         <div><b class="num">{{ res.protein }}</b><span>بروتين (جم)</span></div>
         <div><b class="num">{{ res.carbs }}</b><span>كارب (جم)</span></div>
         <div><b class="num">{{ res.fat }}</b><span>دهون (جم)</span></div>
       </div>
-      <p class="r-note">أرقام تقريبية مش حسابات دكتور. لو عندك مشكلة صحية اكشف الأول.</p>
       <slot :res="res" :input="f" />
+      <p class="r-note">أرقام تقريبية مش حسابات دكتور. لو عندك مشكلة صحية اكشف الأول.</p>
     </div>
   </div>
 </template>
@@ -53,7 +56,7 @@ defineExpose({ f, res })
 .calc-form { display: grid; gap: 16px; }
 .seg { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
 .seg legend { font-size: .85rem; color: rgba(255,255,255,.8); font-weight: 800; margin-bottom: 6px; padding: 0; }
-.seg label { flex: 1; text-align: center; padding: 11px 8px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid #2a2a2a; font-weight: 800; cursor: pointer; transform: skewX(-8deg); transition: border-color .15s, background .15s; }
+.seg label { position: relative; flex: 1; text-align: center; padding: 11px 8px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid #2a2a2a; font-weight: 800; cursor: pointer; transform: skewX(-8deg); transition: border-color .15s, background .15s; }
 .seg label span { display: inline-block; transform: skewX(8deg); }
 .seg label.on { border-color: var(--orange); background: var(--orange); color: #0a0a0a; }
 .seg label:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
@@ -63,7 +66,10 @@ defineExpose({ f, res })
 .nums small { font-weight: 400; color: var(--muted); }
 .nums .input { text-align: center; font-size: 1.6rem; padding: 0 6px; }
 
-.result { position: relative; overflow: hidden; display: grid; gap: 10px; padding: 22px; border-radius: 18px; background: #0f0f0f; border: 2px solid var(--orange); box-shadow: 6px 6px 0 var(--orange); align-content: start; }
+.result { position: sticky; top: calc(var(--header) + 18px); overflow: hidden; display: grid; gap: 10px; padding: 22px; border-radius: 18px; background: #0f0f0f; border: 2px solid var(--orange); box-shadow: 6px 6px 0 var(--orange); align-content: start; }
+.r-nokcal { display: grid; gap: 2px; padding-block: 6px 10px; border-bottom: 1px solid #222; }
+.r-nokcal b { font-family: var(--f-head); font-size: 2.2rem; line-height: 1.1; }
+.r-nokcal small { color: var(--muted); font-size: .85rem; }
 .result::before { content: ''; position: absolute; inset: 0; background: var(--dots); opacity: .18; mask: linear-gradient(200deg, #000, transparent 45%); -webkit-mask: linear-gradient(200deg, #000, transparent 45%); pointer-events: none; }
 .r-label { font-weight: 800; color: var(--amber); font-size: .9rem; }
 .r-num { display: flex; align-items: baseline; gap: 10px; }

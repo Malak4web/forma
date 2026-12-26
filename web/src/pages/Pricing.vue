@@ -1,13 +1,15 @@
 <script setup>
 import { plans, egp, payMethods } from '../data.js'
 import { store } from '../stores/app.js'
+import { supportWaUrl } from '../utils.js'
 import Faq from '../components/Faq.vue'
 
 const link = (p) => {
   if (p.price === 0) return store.user ? '/programs' : '/register'
   return store.user ? `/checkout/${p.id}` : `/register?next=/checkout/${p.id}`
 }
-const current = (p) => store.subscription?.plan === p.id
+const current = (p) => store.subscription?.plan === p.id || (p.price === 0 && !!store.user && !store.subscription)
+const wa = supportWaUrl('أهلاً، عندي استفسار عن باقات الاشتراك في فورمة')
 </script>
 
 <template>
@@ -21,6 +23,7 @@ const current = (p) => store.subscription?.plan === p.id
     </header>
 
     <section class="wrap plans">
+      <p v-if="!plans.length" class="muted">جاري تحميل الباقات…</p>
       <article v-for="p in plans" :key="p.id" class="plan" :class="{ hi: p.highlight }">
         <span v-if="p.tag || p.highlight" class="badge">{{ p.highlight ? 'الأوفر' : p.tag }}</span>
         <h2>{{ p.name }}</h2>
@@ -32,6 +35,12 @@ const current = (p) => store.subscription?.plan === p.id
         <span v-if="current(p)" class="btn btn-ghost btn-block cur">باقتك الحالية ✓</span>
         <RouterLink v-else :to="link(p)" class="btn btn-block" :class="p.price ? 'btn-primary' : 'btn-ghost'">{{ p.cta }}</RouterLink>
       </article>
+    </section>
+
+    <section class="wrap trust">
+      <div><b>تفعيل سريع</b><small>بنراجع الإيصال ونفعّل اشتراكك في أقرب وقت</small></div>
+      <div><b>من غير تجديد تلقائي</b><small>بتدفع مرة واحدة بس ومفيش سحب أوتوماتيك</small></div>
+      <div><b>دعم واتساب مباشر</b><small><a :href="wa" target="_blank" rel="noopener">عندك سؤال؟ كلّمنا ←</a></small></div>
     </section>
 
     <section class="wrap pays">
@@ -62,7 +71,13 @@ const current = (p) => store.subscription?.plan === p.id
 .plan li { display: flex; gap: 10px; }
 .plan li::before { content: '✓'; color: var(--orange); font-weight: 900; }
 .cur { cursor: default; color: var(--ok); border-color: var(--ok); }
-.pays { padding-top: 40px; }
+.trust { display: grid; gap: 10px; padding-top: 18px; }
+@media (min-width: 760px) { .trust { grid-template-columns: repeat(3, 1fr); } }
+.trust > div { display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px; background: #101010; border: 1px solid #222; }
+.trust b { font-size: .95rem; color: var(--amber); }
+.trust small { font-size: .8rem; color: var(--muted); }
+.trust a { color: var(--ok); font-weight: 800; }
+.pays { padding-top: 32px; }
 .pays h2 { font-size: 1.6rem; margin-bottom: 12px; }
 .pays ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 @media (min-width: 900px) { .pays ul { max-width: 640px; } }

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import MAppBar from './MAppBar.vue'
 import MRail from './MRail.vue'
-import { store, nextWorkout } from '../stores/app.js'
+import { store, nextWorkout, toast } from '../stores/app.js'
 import { starterDay, goals } from '../nutrition.js'
 import { dietBySlug } from '../diets/data.js'
 import DietPlanView from '../components/DietPlanView.vue'
@@ -13,7 +13,14 @@ const goal = computed(() => goals.find((g) => g.id === c.value?.input?.goal)?.la
 const diet = computed(() => dietBySlug(c.value?.input?.diet))
 const icons = { b: '☀️', l: '🍗', s: '🍎', d: '🌙' }
 const next = computed(() => nextWorkout())
-const share = () => navigator.share?.({ title: 'نظامي من فورمة', text: `احتياجي تقريبًا ${c.value?.kcal} سعرة في اليوم — فورمة`, url: location.origin + '/calculator' }).catch(() => {})
+function share() {
+  const text = `احتياجي تقريبًا ${c.value?.kcal} سعرة في اليوم — فورمة`
+  if (navigator.share) {
+    navigator.share({ title: 'نظامي من فورمة', text, url: location.origin + '/calculator' }).catch(() => {})
+  } else {
+    navigator.clipboard?.writeText(`${text}\n${location.origin}/calculator`).then(() => toast('اتنسخ ✓'))
+  }
+}
 </script>
 
 <template>
@@ -55,8 +62,8 @@ const share = () => navigator.share?.({ title: 'نظامي من فورمة', tex
       <p class="m-pad muted note">قلّل السكر والعصاير والمقليات واشرب مية كتير. ولو عندك سكر أو ضغط أو أي مشكلة صحية، اكشف الأول.</p>
     </template>
 
-    <div class="m-cta">
-      <RouterLink v-if="next" :to="`/workout/${next.program.id}/${next.day}`" class="btn btn-primary">▶ ابدأ التمرين ببلاش</RouterLink>
+    <div v-if="c?.kcal && next" class="m-cta">
+      <RouterLink :to="`/workout/${next.program.id}/${next.day}`" class="btn btn-primary">▶ ابدأ التمرين ببلاش</RouterLink>
     </div>
   </div>
 </template>

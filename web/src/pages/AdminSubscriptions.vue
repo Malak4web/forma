@@ -4,6 +4,7 @@ import AdminNav from '../components/AdminNav.vue'
 import { api, fieldErrors } from '../api.js'
 import { egp } from '../data.js'
 import { toast } from '../stores/app.js'
+import { waUrl } from '../utils.js'
 
 const subs = ref([])
 const counts = ref({})
@@ -27,7 +28,8 @@ const tabs = [
   { id: 'expired', label: 'منتهية' },
   { id: 'all', label: 'الكل' },
 ]
-const wa = (phone) => `https://wa.me/2${phone}`
+const wa = (phone, msg = '') => waUrl(phone, msg)
+const renewWa = (s) => waUrl(s.user?.phone, `أهلاً يا ${s.user?.name || 'بطل'} 👋 اشتراكك في فورمة (${s.plan?.name || ''}) قرب يخلص — لو حابب تجدّد وتكمّل معانا ابعتلنا هنا 👊`)
 const dDate = (iso) => (iso ? iso.slice(0, 10) : '—')
 
 async function load() {
@@ -124,6 +126,7 @@ async function saveEdit() {
 }
 
 async function quickExtend(s, days) {
+  if (days === null && !confirm(`متأكد تحوّل اشتراك "${s.user?.name}" لـ مدى الحياة؟`)) return
   busy[s.id] = true
   try {
     await api(`/admin/subscriptions/${s.id}`, {
@@ -203,6 +206,7 @@ async function cancelSub(s) {
         <p v-if="s.notes" class="muted small">ملاحظة: {{ s.notes }}</p>
         <div class="acts">
           <button class="btn btn-ghost btn-sm" @click="openEdit(s)">تعديل</button>
+          <a v-if="s.user?.phone && !s.is_lifetime && (s.days_left <= 7 || !s.is_active)" :href="renewWa(s)" target="_blank" rel="noopener" class="btn btn-ghost btn-sm wa-btn">تذكير تجديد واتساب</a>
           <button v-if="!s.is_lifetime" class="btn btn-ghost btn-sm" :disabled="busy[s.id]" @click="quickExtend(s, 7)">+7 أيام</button>
           <button v-if="!s.is_lifetime" class="btn btn-ghost btn-sm" :disabled="busy[s.id]" @click="quickExtend(s, 30)">+30 يوم</button>
           <button v-if="!s.is_lifetime" class="btn btn-ghost btn-sm" :disabled="busy[s.id]" @click="quickExtend(s, null)">مدى الحياة</button>
@@ -290,6 +294,9 @@ async function cancelSub(s) {
 .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .acts .btn { padding: 5px 10px; font-size: .78rem; }
 .danger { color: #ff7a7a; border-color: #3a2020; }
+.wa-btn { color: var(--ok); border-color: rgba(61,220,132,.35); }
+.row2 { display: grid; gap: 10px; }
+@media (min-width: 520px) { .row2 { grid-template-columns: 1fr 1fr; } }
 
 .modal { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.8); display: grid; place-items: center; padding: 14px; }
 .modal-card { width: 100%; max-width: 480px; max-height: 92svh; overflow: auto; background: #141414; border: 1px solid #2b2b2b; border-radius: 18px; padding: 18px; display: grid; gap: 12px; }

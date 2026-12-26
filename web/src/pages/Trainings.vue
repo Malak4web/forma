@@ -59,8 +59,11 @@ const places = [{ id: 'all', label: 'أي مكان' }, { id: 'gym', label: 'جي
           <span class="sx-open">افتح النظام <SxIcon name="left" /></span>
         </div>
       </RouterLink>
-      <p v-if="!list.length" class="sx-empty">مفيش نظام بالفلتر ده. جرّب «أي مكان».</p>
     </section>
+    <div v-if="!list.length" class="wrap sx-empty">
+      <p>مفيش نظام بالفلتر ده.</p>
+      <button type="button" class="btn btn-ghost btn-sm" style="margin-top: 10px" @click="goal = 'all'; place = 'all'">اعرض كل الأنظمة</button>
+    </div>
 
     <section class="sx-band sx-help">
       <div class="wrap sx-band-in">
@@ -68,7 +71,10 @@ const places = [{ id: 'all', label: 'أي مكان' }, { id: 'gym', label: 'جي
         <div class="sx-help-copy">
           <h2>لسه بادئ؟</h2>
           <p>ابدأ بالفول بادي لو بتروح جيم، أو الكاليسثنكس لو هتتمرن من البيت. 3 أيام في الأسبوع كفاية في الأول.</p>
-          <RouterLink to="/training/full-body" class="btn btn-dark">افتح الفول بادي</RouterLink>
+          <div class="sx-ctas">
+            <RouterLink to="/training/full-body" class="btn btn-dark">افتح الفول بادي (جيم)</RouterLink>
+            <RouterLink to="/training/calisthenics" class="btn btn-ghost" style="border-color: #0a0a0a; color: #0a0a0a">افتح الكاليسثنكس (بيت)</RouterLink>
+          </div>
           <small>البرامج إرشادية. سخّن قبل أي تمرين، ولو عندك إصابة أو مرض مزمن اكشف عند دكتور قبل ما تبدأ.</small>
         </div>
       </div>

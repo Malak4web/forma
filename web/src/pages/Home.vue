@@ -33,7 +33,12 @@ const done30 = computed(() => doneDays('30'))
             <RouterLink to="/calculator" class="btn btn-primary">احسب سعراتك وخد نظامك ببلاش</RouterLink>
             <RouterLink to="/programs/30" class="btn btn-ghost">ابدأ تحدّي 30 يوم</RouterLink>
           </div>
-          <ul class="chips"><li class="on">ريلز يومية</li><li>تمارين في البيت</li><li>أنظمة أكل ببلاش</li></ul>
+          <div class="chips">
+            <RouterLink to="/library" class="chip on">ريلز يومية</RouterLink>
+            <RouterLink to="/programs/30" class="chip">تمارين في البيت</RouterLink>
+            <RouterLink to="/diets" class="chip">أنظمة أكل ببلاش</RouterLink>
+            <RouterLink to="/calories" class="chip">دليل السعرات</RouterLink>
+          </div>
         </div>
       </div>
     </section>
@@ -53,8 +58,8 @@ const done30 = computed(() => doneDays('30'))
         </div>
         <RouterLink to="/library" class="more">كل التمارين ←</RouterLink>
       </div>
-      <div class="filters no-scrollbar" role="tablist">
-        <button v-for="c in categories" :key="c.id" role="tab" :aria-selected="cat === c.id" :class="{ on: cat === c.id }" @click="cat = c.id"><span>{{ c.label }}</span></button>
+      <div class="filters no-scrollbar" role="group" aria-label="تصفية التمارين حسب العضلة">
+        <button v-for="c in categories" :key="c.id" :aria-pressed="cat === c.id" :class="{ on: cat === c.id }" @click="cat = c.id"><span>{{ c.label }}</span></button>
       </div>
       <div class="lib">
         <ReelCard v-for="(v, i) in list" :key="v.id" :v="v" :n="i + 1" />
@@ -70,9 +75,15 @@ const done30 = computed(() => doneDays('30'))
           <h2>تحدّي الـ <span class="num amber">30</span> يوم</h2>
           <p>كل يوم <b class="num amber">15–20</b> دقيقة. 3 تمارين، كرّرهم 3 مرات. المؤقّت شغّال قدامك، بتعلّم على اليوم لما تخلّصه، والحِمل بيزيد كل أسبوع.</p>
           <div class="days" aria-label="أيام التحدي">
-            <span v-for="d in 30" :key="d" class="day" :class="{ done: done30.includes(d), free: d <= 3 && !done30.includes(d) }"><span class="num">{{ d }}</span></span>
+            <template v-for="d in 30" :key="d">
+              <RouterLink v-if="d <= 3 || done30.includes(d)" :to="`/workout/30/${d}`" class="day link" :class="{ done: done30.includes(d), free: d <= 3 && !done30.includes(d) }" :title="`ابدأ اليوم ${d}`"><span class="num">{{ d }}</span></RouterLink>
+              <span v-else class="day"><span class="num">{{ d }}</span></span>
+            </template>
           </div>
-          <small class="muted">أول <span class="num amber">3</span> أيام ببلاش — جرّب قبل ما تدفع.</small>
+          <div class="days-legend">
+            <span><i class="lg-free"></i>أول 3 أيام ببلاش (اضغط وابدأ)</span>
+            <span v-if="done30.length"><i class="lg-done"></i>خلصته</span>
+          </div>
           <div class="ctas">
             <RouterLink to="/workout/30/1" class="btn btn-primary">جرّب اليوم الأول</RouterLink>
             <RouterLink to="/programs/30" class="btn btn-ghost">تفاصيل البرنامج</RouterLink>
@@ -95,6 +106,40 @@ const done30 = computed(() => doneDays('30'))
             <p>{{ p.sub }}</p>
             <div class="prog-meta"><span><b class="num">{{ p.days }}</b> يوم</span><span><b class="num">{{ p.mins }}</b> د/يوم</span></div>
           </div>
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- SYSTEMS & TOOLS DISCOVERY -->
+    <section v-if="!store.user" class="sec wrap">
+      <div class="sec-head">
+        <h2>أدوات <span class="hl">وأنظمة ببلاش</span></h2>
+        <p>كل اللي محتاجه عشان تمشي صح — من غير تعقيد.</p>
+      </div>
+      <div class="hub-grid">
+        <RouterLink to="/diets" class="hub-card">
+          <span class="hub-k">11 نظام أكل</span>
+          <h3>خطط أكل 30 يوم</h3>
+          <p>كيتو، صيام متقطع، لو كارب، الطيبات وغيرهم — متظبطين على سعراتك.</p>
+          <span class="hub-go">شوف الأنظمة ←</span>
+        </RouterLink>
+        <RouterLink to="/training" class="hub-card">
+          <span class="hub-k">11 نظام تدريب</span>
+          <h3>جداول جيم وبيت</h3>
+          <p>فول بادي، أبر/لوور، بوش بول ليجز، HIIT وكاليسثنكس بالفيديو.</p>
+          <span class="hub-go">افتح الجداول ←</span>
+        </RouterLink>
+        <RouterLink to="/calories" class="hub-card">
+          <span class="hub-k">أكل مصري</span>
+          <h3>دليل السعرات وحاسبة الطبق</h3>
+          <p>كشري، حواوشي، فول، طعمية… احسب وجبتك واعرف البديل الأصح.</p>
+          <span class="hub-go">احسب طبقك ←</span>
+        </RouterLink>
+        <RouterLink to="/tools" class="hub-card">
+          <span class="hub-k">4 حاسبات</span>
+          <h3>بروتين · دهون · BMI · مية</h3>
+          <p>اعرف نسبة دهونك واحتياجك من البروتين والمية في ثواني.</p>
+          <span class="hub-go">افتح الحاسبات ←</span>
         </RouterLink>
       </div>
     </section>
@@ -132,6 +177,7 @@ const done30 = computed(() => doneDays('30'))
 </template>
 
 <style scoped>
+.home { overflow-x: clip; }
 /* HERO */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; }
 .hero-bg { position: absolute; inset: 0; z-index: -1; }
@@ -143,9 +189,11 @@ const done30 = computed(() => doneDays('30'))
 .lead { color: rgba(255,255,255,.88); font-size: 1.05rem; max-width: 46ch; }
 .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
 .ctas .btn { flex: 1 1 220px; white-space: normal; text-align: center; line-height: 1.3; }
-.chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { background: #fff; color: #111; border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: .85rem; }
-.chips li.on { background: var(--orange); color: #0a0a0a; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: .84rem; transition: background-color .15s, border-color .15s, color .15s; }
+.chip:hover { border-color: var(--orange); color: var(--orange); }
+.chip.on { background: var(--orange); border-color: var(--orange); color: #0a0a0a; }
+.chip.on:hover { background: var(--orange-2); color: #0a0a0a; }
 @media (min-width: 900px) {
   .hero { align-items: center; }
   .hero::after { background: linear-gradient(to left, transparent 35%, rgba(10,10,10,.88) 62%), linear-gradient(to top, #0a0a0a 2%, transparent 30%); }
@@ -160,6 +208,7 @@ const done30 = computed(() => doneDays('30'))
 .ticker-set > span { font-family: var(--f-head); font-size: 1.35rem; padding: 10px 18px; white-space: nowrap; }
 .ticker i { font-style: normal; font-size: .7em; vertical-align: middle; margin-inline-start: 14px; }
 @keyframes tick { to { transform: translateX(50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
 
 .sec-head.row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .more { color: var(--orange); font-weight: 800; white-space: nowrap; }
@@ -187,6 +236,22 @@ const done30 = computed(() => doneDays('30'))
 .day { aspect-ratio: 1; border-radius: 6px; border: 1.5px solid #333; display: grid; place-items: center; font-size: .95rem; color: #777; }
 .day.done { background: var(--orange); border-color: var(--orange); color: #0a0a0a; }
 .day.free { border-color: var(--amber); color: var(--amber); }
+.day.link:hover { background: var(--amber); border-color: var(--amber); color: #0a0a0a; }
+.days-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.days-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.days-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lg-free { border: 2px solid var(--amber); }
+.lg-done { background: var(--orange); }
+
+.hub-grid { display: grid; gap: 12px; }
+@media (min-width: 700px) { .hub-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1080px) { .hub-grid { grid-template-columns: repeat(4, 1fr); } }
+.hub-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; background: #121212; border: 1.5px solid #242424; transition: border-color .18s, transform .18s, box-shadow .18s; }
+.hub-card:hover { border-color: var(--orange); transform: translateY(-2px); box-shadow: 4px 4px 0 var(--orange); }
+.hub-k { font-size: .74rem; font-weight: 900; color: var(--amber); }
+.hub-card h3 { font-size: 1.45rem; }
+.hub-card p { font-size: .86rem; color: var(--muted); line-height: 1.65; flex: 1; }
+.hub-go { font-family: var(--f-head); font-size: 1.05rem; color: var(--orange); margin-top: 4px; }
 @media (min-width: 900px) { .ch30-in { grid-template-columns: 1fr 1.2fr; align-items: center; } }
 
 /* PROGRAMS */

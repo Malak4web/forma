@@ -37,8 +37,15 @@ async function load(quiet = false) {
 
 /* chat */
 const list = ref(null)
+const draftEl = ref(null)
 const draft = ref('')
 const sending = ref(false)
+function autoGrow() {
+  const el = draftEl.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px'
+}
 function scrollDown() { nextTick(() => { if (list.value) list.value.scrollTop = list.value.scrollHeight }) }
 async function send(text = draft.value) {
   const body = text.trim()
@@ -47,10 +54,12 @@ async function send(text = draft.value) {
   const tmp = { id: 'tmp' + Date.now(), from: 'member', body, at: new Date().toISOString(), pending: true }
   messages.value.push(tmp)
   draft.value = ''
+  nextTick(autoGrow)
   scrollDown()
   try { messages.value = (await coachApi.send(body)).messages; scrollDown() } catch (e) {
     messages.value = messages.value.filter((m) => m !== tmp)
     draft.value = body
+    nextTick(autoGrow)
     toast(e.message, 'err')
   } finally { sending.value = false }
 }
@@ -75,7 +84,13 @@ const showMeas = ref(false)
 const errs = ref({})
 const saving = ref(false)
 const lastCheckin = computed(() => checkins.value.find((c) => c.source === 'member'))
-const energy = ['😵', '😮‍💨', '😐', '🙂', '💪']
+const energy = [
+  { e: '😵', l: 'مرهق جدًا (1 من 5)' },
+  { e: '😮‍💨', l: 'تعبان شوية (2 من 5)' },
+  { e: '😐', l: 'عادي (3 من 5)' },
+  { e: '🙂', l: 'كويس (4 من 5)' },
+  { e: '💪', l: 'طاقة عالية (5 من 5)' },
+]
 async function submitCheckin() {
   errs.value = {}
   const body = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null))
@@ -134,6 +149,10 @@ onBeforeUnmount(() => clearInterval(timer))
         <div class="cols">
           <!-- chat -->
           <section v-show="!MOBILE || tab === 'chat'" class="chat">
+            <div class="chat-bar">
+              <img src="/img/logo-icon.webp" alt="" />
+              <div><b>الكوتش المقنّع</b><small>بنرد عادة خلال ساعات</small></div>
+            </div>
             <div ref="list" class="msgs" aria-live="polite">
               <div v-if="!messages.length" class="hello">
                 <img src="/img/logo-icon.webp" alt="" />
@@ -154,7 +173,7 @@ onBeforeUnmount(() => clearInterval(timer))
               </template>
             </div>
             <form class="composer" @submit.prevent="send()">
-              <textarea v-model="draft" rows="1" maxlength="2000" placeholder="اكتب رسالتك للكوتش…" aria-label="رسالتك" @keydown="onKey"></textarea>
+              <textarea ref="draftEl" v-model="draft" rows="1" maxlength="2000" placeholder="اكتب رسالتك للكوتش…" aria-label="رسالتك" @input="autoGrow" @keydown="onKey"></textarea>
               <button class="send" :disabled="!draft.trim() || sending" aria-label="ابعت">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 4 4l3 8-3 8z" /></svg>
               </button>
@@ -198,7 +217,7 @@ onBeforeUnmount(() => clearInterval(timer))
                   <div class="fld">
                     <span>طاقتك</span>
                     <div class="en5" role="radiogroup" aria-label="طاقتك">
-                      <button v-for="(e, i) in energy" :key="i" type="button" role="radio" :aria-checked="f.energy_level === i + 1" :class="{ on: f.energy_level === i + 1 }" @click="f.energy_level = i + 1">{{ e }}</button>
+                      <button v-for="(item, i) in energy" :key="i" type="button" role="radio" :aria-label="item.l" :aria-checked="f.energy_level === i + 1" :class="{ on: f.energy_level === i + 1 }" @click="f.energy_level = i + 1">{{ item.e }}</button>
                     </div>
                   </div>
                 </div>
@@ -255,9 +274,14 @@ onBeforeUnmount(() => clearInterval(timer))
 .c-h h2 { font-size: 1.35rem; }
 
 /* chat */
-.chat { display: grid; grid-template-rows: 1fr auto auto; gap: 8px; height: min(72vh, 720px); background: #0e0e0e; border: 1px solid #222; border-radius: 22px; padding: 10px; position: sticky; top: calc(var(--header) + 16px); }
-.mob .chat { grid-template-rows: 1fr auto; height: calc(100dvh - 56px - 70px - var(--m-tab) - env(safe-area-inset-top)); border: 0; padding: 0; background: none; position: static; margin-top: 4px; }
-.msgs { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; overscroll-behavior: contain; }
+.chat { display: flex; flex-direction: column; gap: 8px; height: min(74vh, 740px); background: #0e0e0e; border: 1px solid #222; border-radius: 22px; padding: 10px; position: sticky; top: calc(var(--header) + 16px); }
+.mob .chat { flex: 1; min-height: 0; height: calc(100dvh - 196px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border: 0; padding: 0; background: none; position: static; margin-top: 4px; }
+.chat-bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #151515; border: 1px solid #232323; flex: none; }
+.chat-bar img { width: 34px; height: 34px; border-radius: 10px; }
+.chat-bar > div { display: grid; line-height: 1.2; }
+.chat-bar b { font-size: .92rem; }
+.chat-bar small { font-size: .72rem; color: var(--ok); font-weight: 700; }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; overscroll-behavior: contain; }
 .hello { margin: auto 0; display: grid; justify-items: center; text-align: center; gap: 6px; padding: 20px 8px; }
 .hello img { width: 64px; height: 64px; border-radius: 18px; }
 .hello b { font-family: var(--f-head); font-weight: 400; font-size: 1.4rem; }
@@ -276,7 +300,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .msg.member .t { color: rgba(0,0,0,.6); }
 .msg.pending { opacity: .65; }
 .composer { display: flex; gap: 8px; align-items: flex-end; padding: 6px; border-radius: 18px; background: #161616; border: 1px solid #2a2a2a; }
-.composer textarea { flex: 1; resize: none; background: none; border: 0; color: #fff; font: inherit; font-size: .95rem; padding: 8px; max-height: 120px; field-sizing: content; }
+.composer textarea { flex: 1; resize: none; background: none; border: 0; color: #fff; font: inherit; font-size: 16px; line-height: 1.5; padding: 8px; max-height: 120px; overflow-y: auto; }
 .composer textarea:focus { outline: none; }
 .send { width: 44px; height: 44px; border-radius: 14px; background: var(--orange); display: grid; place-items: center; flex: none; }
 .send svg { width: 20px; height: 20px; fill: #0a0a0a; transform: scaleX(-1); }

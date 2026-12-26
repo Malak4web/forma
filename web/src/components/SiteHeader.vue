@@ -15,22 +15,22 @@ const scrolled = ref(false)
 const guestLinks = [
   { to: '/library', label: 'المكتبة' },
   { to: '/programs', label: 'البرامج' },
-  { to: '/training', label: 'أنظمة التدريب' },
-  { to: '/diets', label: 'أنظمة الأكل' },
-  { to: '/calories', label: 'سعرات الأكل' },
-  { to: '/calculator', label: 'احسب سعراتك' },
+  { to: '/training', label: 'التدريب' },
+  { to: '/diets', label: 'الأكل' },
+  { to: '/calories', label: 'السعرات' },
+  { to: '/tools', label: 'الحاسبات' },
   { to: '/pricing', label: 'الباقات' },
 ]
 // signed-in members: their day first, discovery after
 const memberLinks = [
-  { to: '/', label: 'النهارده' },
+  { to: '/', label: 'النهارده', exact: true },
   { to: '/progress', label: 'تقدّمي' },
   { to: '/coach', label: 'الكوتش', coach: true },
-  { to: '/training', label: 'التدريب' },
-  { to: '/diets', label: 'الأكل' },
-  { to: '/calories', label: 'سعرات الأكل' },
   { to: '/programs', label: 'البرامج' },
   { to: '/library', label: 'المكتبة' },
+  { to: '/training', label: 'التدريب' },
+  { to: '/diets', label: 'الأكل' },
+  { to: '/calories', label: 'السعرات' },
 ]
 const links = computed(() => (store.user ? memberLinks : guestLinks))
 const isTab = computed(() => !!route.meta.tab)
@@ -59,7 +59,13 @@ function back() {
 
       <template v-if="!bare">
         <nav class="links" aria-label="القائمة الرئيسية">
-          <RouterLink v-for="l in links" :key="l.to" :to="l.to">
+          <RouterLink
+            v-for="l in links"
+            :key="l.to"
+            :to="l.to"
+            :active-class="l.exact ? '' : 'is-on'"
+            exact-active-class="is-on"
+          >
             {{ l.label }}<i v-if="l.coach && store.coach.unread" class="unread num">{{ store.coach.unread }}</i>
           </RouterLink>
         </nav>
@@ -106,9 +112,9 @@ function back() {
 .hdr.solid { background: rgba(10,10,10,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: #1c1c1c; }
 .hdr-space { height: calc(var(--header) + env(safe-area-inset-top)); }
 .hdr-in { height: var(--header); display: flex; align-items: center; gap: 16px; }
-.links { display: none; gap: 24px; margin-inline-start: 12px; font-weight: 700; }
-.links a { color: rgba(255,255,255,.8); padding-block: 6px; border-bottom: 2px solid transparent; }
-.links a:hover, .links a.router-link-active { color: #fff; border-color: var(--orange); }
+.links { display: none; gap: 18px; margin-inline-start: 10px; font-weight: 700; font-size: .94rem; white-space: nowrap; }
+.links a { color: rgba(255,255,255,.78); padding-block: 6px; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+.links a:hover, .links a.is-on { color: #fff; border-color: var(--orange); }
 .unread { display: inline-block; margin-inline-start: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--orange); color: #0a0a0a; font-style: normal; font-size: .85rem; line-height: 18px; text-align: center; vertical-align: 2px; }
 .acts { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
 .login { font-weight: 800; font-size: .92rem; padding: 6px 4px; }

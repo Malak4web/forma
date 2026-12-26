@@ -1,13 +1,18 @@
 <script setup>
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref, watchEffect, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NotFound from './NotFound.vue'
 import { programById, programDay, planById, meta, egp } from '../data.js'
 import { store, hasAccess, doneDays, ui } from '../stores/app.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const p = computed(() => programById(route.params.id))
-watchEffect(() => { if (p.value) { document.title = `${p.value.title} | فورمة`; ui.title = p.value.title } })
+watchEffect(() => {
+  if (!p.value) return
+  applySeo({ title: p.value.title, description: p.value.pitch || p.value.sub, path: `/programs/${p.value.id}`, image: p.value.img })
+  ui.title = p.value.title
+})
 const plan = computed(() => p.value && planById(p.value.plan))
 const owned = computed(() => p.value && hasAccess(p.value.id))
 const done = computed(() => (p.value ? doneDays(p.value.id) : []))
@@ -17,8 +22,9 @@ const weeks = computed(() => {
   days.value.forEach((d) => (out[d.week - 1] ||= { n: d.week, t: p.value.weeks[d.week - 1].t, days: [] }).days.push(d))
   return out
 })
-const openWeek = ref(0)
 const nextDay = computed(() => days.value.find((d) => !done.value.includes(d.n))?.n || 1)
+const openWeek = ref(0)
+watch(() => p.value?.id, () => { openWeek.value = Math.max(0, Math.floor((nextDay.value - 1) / 7)) }, { immediate: true })
 const locked = (n) => !owned.value && n > meta.freeDays
 const buyLink = computed(() => (store.user ? `/checkout/${plan.value.id}` : `/register?next=/checkout/${plan.value.id}`))
 </script>
@@ -58,6 +64,7 @@ const buyLink = computed(() => (store.user ? `/checkout/${plan.value.id}` : `/re
             <span class="num wk-n">0{{ w.n }}</span>
             <span class="wk-t"><b>{{ w.t }}</b><small><span class="num">{{ w.days.length }}</span> أيام</small></span>
             <span class="wk-c num">{{ w.days.filter((d) => done.includes(d.n)).length }}/{{ w.days.length }}</span>
+            <span class="wk-ch" aria-hidden="true">{{ openWeek === i ? '▴' : '▾' }}</span>
           </button>
           <ol v-if="openWeek === i" class="wk-days">
             <li v-for="d in w.days" :key="d.n">

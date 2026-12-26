@@ -4,9 +4,11 @@ import AdminNav from '../components/AdminNav.vue'
 import { api } from '../api.js'
 import { egp } from '../data.js'
 import { toast } from '../stores/app.js'
+import { waUrl } from '../utils.js'
 
 const data = ref(null)
 const loading = ref(true)
+const loadErr = ref(false)
 
 const statusLabels = {
   needs_attention: 'محتاج متابعة',
@@ -15,13 +17,15 @@ const statusLabels = {
   completed: 'تمت',
 }
 const goalLabels = { loss: 'تخسيس', cut: 'تنشيف', gain: 'زيادة عضل' }
-const wa = (phone) => `https://wa.me/2${phone}`
+const wa = (phone) => waUrl(phone)
 
 async function load() {
   loading.value = true
+  loadErr.value = false
   try {
     data.value = await api('/admin/dashboard')
   } catch (e) {
+    loadErr.value = true
     toast(e.message, 'err')
   } finally {
     loading.value = false
@@ -43,7 +47,12 @@ onMounted(load)
 
     <div v-if="loading" class="loading"><span class="spin" aria-label="بنحمّل"></span></div>
 
-    <template v-else-if="data">
+    <div v-else-if="loadErr || !data" class="loading">
+      <p class="muted">معرفناش نحمّل بيانات لوحة التحكم.</p>
+      <button class="btn btn-ghost btn-sm" @click="load">جرّب تاني</button>
+    </div>
+
+    <template v-else>
       <!-- KPI CARDS -->
       <section class="kpis">
         <RouterLink to="/admin/members" class="kpi">
@@ -62,7 +71,7 @@ onMounted(load)
           <b class="num" :class="data.kpis.orders_pending ? 'amber' : ''">{{ data.kpis.orders_pending }}</b>
           <small class="muted">مستنية تفعيل</small>
         </RouterLink>
-        <RouterLink to="/admin/orders" class="kpi">
+        <RouterLink to="/admin/orders?status=paid" class="kpi">
           <span class="kl">الإيرادات</span>
           <b class="num amber">{{ egp(data.kpis.revenue_total) }}</b>
           <small class="muted">الشهر ده: <span class="num">{{ egp(data.kpis.revenue_month) }}</span> ج.م</small>

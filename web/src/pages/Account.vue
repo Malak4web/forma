@@ -3,17 +3,22 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { programs, planById, egp, payMethods } from '../data.js'
 import { store, hasAccess, doneDays, logWeight, logout, toast } from '../stores/app.js'
+import { isGoalPositive, supportWaUrl } from '../utils.js'
 
 const router = useRouter()
 const sub = computed(() => store.subscription && planById(store.subscription.plan))
 const pending = computed(() => store.orders.filter((o) => o.status === 'pending'))
 const mine = computed(() => programs.filter((p) => hasAccess(p.id) || doneDays(p.id).length))
-const kg = ref(store.weights.at(-1)?.kg || store.calc?.weight || '')
+const kg = ref('')
+const savingKg = ref(false)
+const userGoal = computed(() => store.user?.goal || store.calc?.input?.goal)
+const wa = supportWaUrl('أهلاً، محتاج مساعدة في حسابي على فورمة')
 
 function saveWeight() {
   const v = Number(kg.value)
   if (!v || v < 30 || v > 300) return toast('اكتب وزن مظبوط', 'err')
-  logWeight(v).then(() => toast('اتسجّل ✓')).catch((e) => toast(e.message, 'err'))
+  savingKg.value = true
+  logWeight(v).then(() => { kg.value = ''; toast('اتسجّل ✓') }).catch((e) => toast(e.message, 'err')).finally(() => (savingKg.value = false))
 }
 const W = 300, H = 90
 const chart = computed(() => {
@@ -30,23 +35,24 @@ const diff = computed(() => {
 const totalDone = computed(() => Object.values(store.completed).reduce((n, d) => n + d.length, 0))
 const methodLabel = (id) => payMethods.find((m) => m.id === id)?.label || id
 const statusLabel = { paid: 'مدفوع', pending: 'بيتراجع', rejected: 'متقبلش', cancelled: 'اتلغى' }
+const askOut = ref(false)
 async function out() { await logout().catch(() => {}); toast('اتسجّل خروجك'); router.push('/') }
 </script>
 
 <template>
-  <div class="wrap acc">
+  <div v-if="store.user" class="wrap acc">
     <header class="profile">
-      <span class="avatar">{{ store.user.name.charAt(0) }}</span>
+      <span class="avatar">{{ store.user?.name?.charAt(0) }}</span>
       <div class="who">
-        <h1>{{ store.user.name }}</h1>
-        <p class="muted en">{{ store.user.phone }}</p>
+        <h1>{{ store.user?.name }}</h1>
+        <p class="muted en">{{ store.user?.phone }}</p>
       </div>
       <span class="badge-plan" :class="{ free: !sub }">{{ sub ? sub.name : 'مجاني' }}</span>
     </header>
     <div class="pstats">
       <div><b class="num">{{ totalDone }}</b><span>يوم خلّصته</span></div>
       <div><b class="num">{{ store.weights.at(-1)?.kg ?? '—' }}</b><span>وزنك</span></div>
-      <div><b class="num" :class="diff !== null && diff <= 0 ? 'amber' : ''">{{ diff === null ? '—' : (diff > 0 ? '+' : '') + diff }}</b><span>التغيير</span></div>
+      <div><b class="num" :class="isGoalPositive(diff, userGoal) === true ? 'amber' : ''">{{ diff === null ? '—' : (diff > 0 ? '+' : '') + diff }}</b><span>التغيير</span></div>
     </div>
 
     <div class="grid">
@@ -75,15 +81,15 @@ async function out() { await logout().catch(() => {}); toast('اتسجّل خر�
       <section class="card wt">
         <h2>وزنك</h2>
         <form class="wt-form" @submit.prevent="saveWeight">
-          <input v-model="kg" class="input ltr" type="number" inputmode="decimal" step="0.1" aria-label="الوزن بالكيلو" />
+          <input v-model="kg" class="input ltr" type="number" inputmode="decimal" step="0.1" :placeholder="store.weights.at(-1)?.kg || store.calc?.weight || '80'" aria-label="الوزن بالكيلو" />
           <span class="muted">كجم</span>
-          <button class="btn btn-primary btn-sm">سجّل</button>
+          <button class="btn btn-primary btn-sm" :disabled="savingKg">{{ savingKg ? '…' : 'سجّل' }}</button>
         </form>
         <svg v-if="chart" :viewBox="`-6 -6 ${W + 12} ${H + 12}`" class="spark" role="img" :aria-label="`تغيّر الوزن ${diff} كجم`">
           <path :d="chart.d" />
           <circle :cx="chart.last[0]" :cy="chart.last[1]" r="5" />
         </svg>
-        <p v-if="diff !== null" class="muted">من أول تسجيل: <b class="num" :class="diff <= 0 ? 'amber' : ''">{{ diff > 0 ? '+' : '' }}{{ diff }}</b> كجم</p>
+        <p v-if="diff !== null" class="muted">من أول تسجيل: <b class="num" :class="isGoalPositive(diff, userGoal) === true ? 'amber' : ''">{{ diff > 0 ? '+' : '' }}{{ diff }}</b> كجم</p>
         <p v-else class="muted">سجّل وزنك كل أسبوع وهتشوف الخط هنا.</p>
       </section>
 
@@ -128,11 +134,19 @@ async function out() { await logout().catch(() => {}); toast('اتسجّل خر�
     </section>
 
     <nav class="menu" aria-label="الإعدادات">
+      <RouterLink to="/progress"><span class="ic">📈</span>تقدّمي ومنحنى الوزن<i>‹</i></RouterLink>
+      <RouterLink to="/coach"><span class="ic">💬</span>الكوتش والمتابعة<i>‹</i></RouterLink>
       <RouterLink to="/pricing"><span class="ic">⭐</span>الباقات<i>‹</i></RouterLink>
       <RouterLink to="/calculator"><span class="ic">🔥</span>احسب سعراتك تاني<i>‹</i></RouterLink>
       <RouterLink to="/library"><span class="ic">🎬</span>مكتبة التمارين<i>‹</i></RouterLink>
-      <RouterLink v-if="store.user.is_admin" to="/admin"><span class="ic">🛠️</span>لوحة الأدمن<i>‹</i></RouterLink>
-      <button @click="out"><span class="ic">🚪</span>تسجيل خروج</button>
+      <a :href="wa" target="_blank" rel="noopener"><span class="ic">🟢</span>دعم واتساب<i>‹</i></a>
+      <RouterLink v-if="store.user?.is_admin" to="/admin"><span class="ic">🛠️</span>لوحة الأدمن<i>‹</i></RouterLink>
+      <button v-if="!askOut" @click="askOut = true"><span class="ic">🚪</span>تسجيل خروج</button>
+      <div v-else class="out-cf">
+        <span>متأكد تخرج؟</span>
+        <button type="button" class="btn btn-primary btn-sm" @click="out">آه، اخرج</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="askOut = false">إلغاء</button>
+      </div>
     </nav>
     <p class="legal muted">المعلومات هنا للتوعية ومش بديل عن الدكتور. لو عندك وجع شديد أو مستمر، اكشف.</p>
   </div>
@@ -158,6 +172,8 @@ async function out() { await logout().catch(() => {}); toast('اتسجّل خر�
 .menu .ic { width: 32px; height: 32px; border-radius: 9px; background: #1f1f1f; display: grid; place-items: center; }
 .menu i { margin-inline-start: auto; font-style: normal; color: var(--muted); font-size: 1.3rem; }
 .menu button { color: var(--danger); }
+.out-cf { display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-weight: 800; }
+.out-cf span { flex: 1; }
 .legal { font-size: .78rem; }
 .grid { display: grid; gap: 12px; }
 @media (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }

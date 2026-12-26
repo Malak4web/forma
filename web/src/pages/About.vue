@@ -2,6 +2,7 @@
 import MAppBar from '../mobile/MAppBar.vue'
 import { MOBILE } from '../mobile/device.js'
 import SocialLinks from '../components/SocialLinks.vue'
+import { DIETS } from '../diets/data.js'
 import { applySeo } from '../seo.js'
 
 applySeo({
@@ -33,7 +34,7 @@ applySeo({
         <h2>إحنا بنقدّم إيه؟</h2>
         <ul>
           <li><b>برامج تمرين من البيت والجيم:</b> جداول يوم بيوم، ومكتبة فيديوهات قصيرة واضحة لكل تمرين (أسماء التمارين بالإنجليزية الأصلية عشان تتعلّم الصح).</li>
-          <li><b>11 نظام أكل بخطة 30 يوم:</b> من الكيتو والصيام المتقطع للو كارب والطيبات، مع كميات متظبطة على سعراتك.</li>
+          <li><b>{{ DIETS.length }} نظام أكل بخطة 30 يوم:</b> من الكيتو والصيام المتقطع للو كارب والطيبات، مع كميات متظبطة على سعراتك.</li>
           <li><b>دليل سعرات الأكل المصري وحاسبات مجانية:</b> تعرف سعرات الأكل اللي بتاكله فعلاً (كشري، فول، طعمية، عيش بلدي، فراخ…) وتحسب وجبتك في ثانية.</li>
         </ul>
       </div>
@@ -52,6 +53,17 @@ applySeo({
         <p>كل البرامج والأنظمة والحاسبات على فورمة إرشادية وتعليمية للأصحاء فقط، ومش بديل عن استشارة طبيب أو أخصائي تغذية. لو عندك حالة طبية مزمنة أو وجع شديد أو مستمر أثناء التمرين، وقّف واكشف عند دكتور فورًا. مفيش عندنا وعود طبية أو «خس 10 كيلو في أسبوع».</p>
       </div>
 
+      <div class="ab-cta">
+        <div>
+          <h2>جاهز تبدأ <span class="hl">معانا؟</span></h2>
+          <p class="muted">احسب سعراتك وخد نظامك ببلاش، أو جرّب أول 3 أيام من تحدي 30 يوم من البيت.</p>
+        </div>
+        <div class="ab-btns">
+          <RouterLink to="/calculator" class="btn btn-primary">احسب سعراتك ببلاش</RouterLink>
+          <RouterLink to="/programs/30" class="btn btn-ghost">ابدأ تحدّي 30 يوم</RouterLink>
+        </div>
+      </div>
+
       <div class="ab-card">
         <h2>تابع فورمة على المنصات الرسمية</h2>
         <SocialLinks />
@@ -67,4 +79,7 @@ applySeo({
 .ab-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .ab-card li { line-height: 1.8; color: rgba(255,255,255,.86); font-size: .95rem; }
 .ab-card li b { color: #fff; }
+.ab-cta { display: grid; gap: 14px; padding: 22px; border-radius: 14px; background: #121212; border: 2px solid var(--orange); box-shadow: 6px 6px 0 var(--orange); }
+.ab-cta h2 { font-size: 1.8rem; }
+.ab-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 </style>

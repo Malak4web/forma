@@ -76,9 +76,9 @@ async function createMember() {
   }
 }
 
-async function openMember(m) {
+async function openMember(m, keepTab = false) {
   detailLoading.value = true
-  detailTab.value = 'profile'
+  if (!keepTab) detailTab.value = 'profile'
   detail.value = { id: m.id, name: m.name }
   try {
     const res = await api(`/admin/members/${m.id}`)
@@ -119,7 +119,7 @@ async function saveProfile() {
       },
     })
     toast('اتحفظت بيانات العضو ✓')
-    await Promise.all([openMember(detail.value), load()])
+    await Promise.all([openMember(detail.value, true), load()])
   } catch (e) {
     const fe = fieldErrors(e)
     toast(Object.values(fe)[0] || e.message, 'err')
@@ -155,7 +155,7 @@ async function addSubscription() {
       },
     })
     toast('اتفعّل الاشتراك ✓')
-    await Promise.all([openMember(detail.value), load()])
+    await Promise.all([openMember(detail.value, true), load()])
   } catch (e) {
     toast(e.message, 'err')
   } finally {

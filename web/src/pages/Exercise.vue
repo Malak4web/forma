@@ -42,8 +42,10 @@ watch(() => route.params.id, () => { playing.value = false })
           </template>
           <template v-else>
             <img :src="v.img" :alt="v.title" referrerpolicy="no-referrer" @click="v.video && (playing = true)" />
-            <button v-if="!playing" class="play" aria-label="شغّل الفيديو" @click="playing = true">▶</button>
-            <span v-else class="ph">الفيديو لسه ماترفعش — هيشتغل هنا أول ما يتضاف من لوحة الأدمن</span>
+            <button v-if="v.video" class="play" aria-label="شغّل الفيديو" @click="playing = true">
+              <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+            </button>
+            <span v-else class="ph">شرح بالصور والخطوات — الفيديو قريبًا</span>
           </template>
         </div>
         <div class="info">
@@ -51,7 +53,7 @@ watch(() => route.params.id, () => { playing.value = false })
           <h1 :class="isLatin(v.title) ? 'en' : 'ar-h1'">{{ v.title }}</h1>
           <p v-if="v.ar && v.ar !== v.title" class="hook">{{ v.ar }}</p>
           <div class="meta">
-            <span><b class="num">{{ fmt(v.sec) }}</b> دقيقة</span>
+            <span><b class="num">{{ fmt(v.sec) }}</b> مدة</span>
             <span v-if="v.level">{{ v.level }}</span>
             <span v-if="v.muscles">{{ v.muscles }}</span>
             <span v-if="v.equipment">{{ v.equipment }}</span>
@@ -59,7 +61,7 @@ watch(() => route.params.id, () => { playing.value = false })
             <span v-if="v.calories_est">~<b class="num">{{ v.calories_est }}</b> سعرة</span>
           </div>
 
-          <div v-if="v.home" class="set">
+          <div v-if="v.home || v.sets || v.work" class="set">
             <div><b class="num">{{ v.sets || 3 }}</b><span>جولات</span></div>
             <div><b class="num">{{ v.work || 40 }}</b><span>ثانية شغل</span></div>
             <div><b class="num">{{ v.rest ?? 20 }}</b><span>ثانية راحة</span></div>
@@ -94,7 +96,9 @@ watch(() => route.params.id, () => { playing.value = false })
 @media (min-width: 900px) { .grid { grid-template-columns: 380px 1fr; gap: 48px; align-items: start; } .player { position: sticky; top: calc(var(--header) + 16px); } }
 .player { position: relative; aspect-ratio: 9/16; max-height: 78svh; width: 100%; margin-inline: auto; border-radius: 18px; overflow: hidden; border: 2px solid #222; background: #000; }
 .player img, .vid { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
-.play { position: absolute; inset: 0; margin: auto; width: 80px; height: 80px; border-radius: 50%; background: var(--orange); color: #0a0a0a; font-size: 1.8rem; padding-inline-start: 5px; box-shadow: 0 0 0 10px rgba(255,106,0,.25); }
+.play { position: absolute; inset: 0; margin: auto; width: 80px; height: 80px; border-radius: 50%; background: var(--orange); color: #0a0a0a; display: grid; place-items: center; box-shadow: 0 0 0 10px rgba(255,106,0,.25); transition: transform .15s; }
+.play:hover { transform: scale(1.06); }
+.play svg { transform: translateX(2px); }
 .ph { position: absolute; inset: auto 12px 12px; background: rgba(0,0,0,.75); border-radius: 10px; padding: 8px; text-align: center; font-size: .85rem; font-weight: 700; }
 .info { display: grid; gap: 16px; align-content: start; }
 .info h1 { font-size: clamp(3rem, 12vw, 4.6rem); line-height: .95; justify-self: start; }

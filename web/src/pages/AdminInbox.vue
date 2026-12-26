@@ -20,6 +20,11 @@ const draft = ref('')
 const sending = ref(false)
 const list = ref(null)
 
+let searchTimer
+function onSearch() {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(loadThreads, 260)
+}
 async function loadThreads() {
   try {
     const r = await api(`/admin/inbox${q.value ? `?q=${encodeURIComponent(q.value)}` : ''}`)
@@ -55,13 +60,16 @@ const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(
 
 /* check-in review */
 const rev = reactive({}) // id → form
+const revBusy = reactive({})
 const STATUS = [{ id: 'on_track', label: 'ماشي تمام' }, { id: 'needs_attention', label: 'محتاج متابعة' }, { id: 'delayed', label: 'متأخر' }, { id: 'completed', label: 'تمت' }]
 function startReview(c) {
   const d = new Date(); d.setDate(d.getDate() + 7)
   rev[c.id] = { coach_notes: c.coach_notes || '', plan_adjustments: c.plan_adjustments || '', next_followup_date: c.next || d.toISOString().slice(0, 10), status: c.status === 'needs_attention' && !c.reviewed ? 'on_track' : c.status, errs: {} }
 }
 async function saveReview(c) {
+  if (revBusy[c.id]) return
   const f = rev[c.id]
+  revBusy[c.id] = true
   try {
     const { errs, ...body } = f
     const r = await api(`/admin/inbox/${openId.value}/checkins/${c.id}`, { method: 'PUT', body: { ...body, next_followup_date: body.next_followup_date || null } })
@@ -69,7 +77,7 @@ async function saveReview(c) {
     delete rev[c.id]
     toast('اتبعت للمشترك ✓')
     loadThreads()
-  } catch (e) { f.errs = fieldErrors(e); toast(e.message, 'err') }
+  } catch (e) { f.errs = fieldErrors(e); toast(e.message, 'err') } finally { revBusy[c.id] = false }
 }
 
 const m = computed(() => thread.value?.member)
@@ -109,7 +117,7 @@ onBeforeUnmount(() => clearInterval(timer))
     <div class="box">
       <!-- threads -->
       <aside class="threads" :class="{ hide: openId }">
-        <input v-model="q" class="input" placeholder="دوّر بالاسم أو الموبايل" @input="loadThreads" />
+        <input v-model="q" class="input" placeholder="دوّر بالاسم أو الموبايل" @input="onSearch" />
         <p v-if="!loadingList && !threads.length" class="muted pad">لسه مفيش رسايل أو متابعات من المشتركين.</p>
         <button v-for="t in threads" :key="t.id" type="button" class="th" :class="{ on: openId === t.id }" @click="open(t.id)">
           <span class="av">{{ t.name.charAt(0) }}</span>

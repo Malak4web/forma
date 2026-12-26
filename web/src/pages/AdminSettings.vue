@@ -8,21 +8,26 @@ import { toast } from '../stores/app.js'
 const plans = ref([])
 const methods = ref([])
 const loading = ref(true)
+const loadErr = ref(false)
 const coachOpen = ref(false)
+const savingCoach = ref(false)
 const busy = reactive({})
 const errs = reactive({}) // { [id]: { field: msg } }
+const origPrices = reactive({})
 
 // features edited as one-per-line text
 const toForm = (p) => ({ ...p, featuresText: p.features.join('\n'), tag: p.tag || '' })
 
 async function load() {
   loading.value = true
+  loadErr.value = false
   try {
     const s = await api('/admin/settings')
     plans.value = s.plans.map(toForm)
+    s.plans.forEach((p) => (origPrices[p.id] = Number(p.price)))
     methods.value = s.payment_methods.map((m) => ({ ...m, account: m.account || '' }))
     coachOpen.value = !!s.coach?.open_to_free
-  } catch (e) { toast(e.message, 'err') }
+  } catch (e) { loadErr.value = true; toast(e.message, 'err') }
   finally { loading.value = false }
 }
 onMounted(load)
@@ -43,13 +48,24 @@ async function save(kind, item, body) {
   }
 }
 
-const savePlan = (p) => save('plan', p, {
-  name: p.name, price: Number(p.price), cta: p.cta, tag: p.tag || null, highlight: p.highlight, is_active: p.is_active,
-  features: p.featuresText.split('\n').map((s) => s.trim()).filter(Boolean),
-})
-const saveMethod = (m) => save('method', m, { enabled: m.enabled, account: m.account.trim() || null, hint: m.hint })
+const savePlan = (p) => {
+  if (origPrices[p.id] !== undefined && Number(p.price) !== origPrices[p.id]) {
+    if (!confirm(`تغيير سعر باقة "${p.name}" من ${origPrices[p.id]} إلى ${p.price} ج.م على الموقع فورًا؟`)) return
+  }
+  return save('plan', p, {
+    name: p.name, price: Number(p.price), cta: p.cta, tag: p.tag || null, highlight: p.highlight, is_active: p.is_active,
+    features: p.featuresText.split('\n').map((s) => s.trim()).filter(Boolean),
+  }).then(() => { origPrices[p.id] = Number(p.price) })
+}
+const saveMethod = (m) => {
+  if (!m.enabled && !confirm(`قفل طريقة الدفع "${m.label}" على الموقع؟`)) return
+  return save('method', m, { enabled: m.enabled, account: m.account.trim() || null, hint: m.hint })
+}
 async function saveCoach() {
-  try { await api('/admin/coach-settings', { method: 'PUT', body: { open_to_free: coachOpen.value } }); toast('اتحفظ ✓') } catch (e) { coachOpen.value = !coachOpen.value; toast(e.message, 'err') }
+  savingCoach.value = true
+  try { await api('/admin/coach-settings', { method: 'PUT', body: { open_to_free: coachOpen.value } }); toast('اتحفظ ✓') }
+  catch (e) { coachOpen.value = !coachOpen.value; toast(e.message, 'err') }
+  finally { savingCoach.value = false }
 }
 const err = (id, f) => errs[id]?.[f] || errs[id]?.[`${f}.0`]
 </script>
@@ -61,6 +77,10 @@ const err = (id, f) => errs[id]?.[f] || errs[id]?.[`${f}.0`]
     <p class="muted">أي تعديل بيظهر على الموقع فورًا. الطلبات القديمة بتفضل بسعرها وقت الطلب.</p>
 
     <div v-if="loading" class="loading"><span class="spin" aria-label="بنحمّل"></span></div>
+    <div v-else-if="loadErr" class="loading">
+      <p class="muted">معرفناش نحمّل الإعدادات.</p>
+      <button class="btn btn-ghost btn-sm" @click="load">جرّب تاني</button>
+    </div>
     <template v-else>
       <!-- PAYMENT METHODS -->
       <section class="block">
@@ -92,7 +112,7 @@ const err = (id, f) => errs[id]?.[f] || errs[id]?.[`${f}.0`]
       <section class="block">
         <h2>الكوتش</h2>
         <div class="card">
-          <label class="check"><input v-model="coachOpen" type="checkbox" @change="saveCoach" /> افتح الكلام مع الكوتش ومتابعة الأسبوع للمستخدمين المجانيين كمان</label>
+          <label class="check"><input v-model="coachOpen" type="checkbox" :disabled="savingCoach" @change="saveCoach" /> افتح الكلام مع الكوتش ومتابعة الأسبوع للمستخدمين المجانيين كمان (بيتحفظ تلقائيًا)</label>
           <p class="muted small">مقفول = المحادثة والمتابعة للمشتركين في باقة مدفوعة بس. فتحه مفيد في الأول عشان تبني ثقة، بس هيزوّد الرسايل عليك. الرسايل بتوصل في «رسايل المشتركين».</p>
         </div>
       </section>

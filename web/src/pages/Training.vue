@@ -41,7 +41,7 @@ watch(t, (v) => {
   day.value = first
   week.value = Math.ceil(first / 7)
 }, { immediate: true })
-watch(saved, () => { try { localStorage.setItem(KEY(t.value.slug), JSON.stringify(saved)) } catch { /* ignore */ } }, { deep: true })
+watch(saved, () => { if (!t.value) return; try { localStorage.setItem(KEY(t.value.slug), JSON.stringify(saved)) } catch { /* ignore */ } }, { deep: true })
 
 const weekDays = computed(() => Array.from({ length: 7 }, (_, i) => (week.value - 1) * 7 + i + 1))
 const plan = computed(() => (t.value ? trainingDay(t.value, day.value) : null))
@@ -63,7 +63,8 @@ const estMin = computed(() => {
   if (p.minutes) return p.minutes
   if (p.format === 'interval') {
     const per = p.items.reduce((s, x) => s + (parseInt(x.reps) || 40) + (x.rest || 0), 0)
-    return Math.round(((p.blocks ? per * p.rounds : per * p.rounds) + 60 * ((p.blocks || p.rounds) - 1)) / 60)
+    const count = p.blocks || p.rounds || 1
+    return Math.round((per * count + 60 * Math.max(0, count - 1)) / 60)
   }
   if (p.format === 'chipper') return null
   return Math.round(p.items.reduce((s, x) => s + (x.sets || 1) * (40 + (x.rest || 60)), 0) / 60)

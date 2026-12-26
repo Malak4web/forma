@@ -37,7 +37,7 @@ watch(d, (v) => {
   day.value = first
   week.value = Math.ceil(first / 7)
 }, { immediate: true })
-watch(saved, () => { try { localStorage.setItem(KEY(d.value.slug), JSON.stringify(saved)) } catch { /* ignore */ } }, { deep: true })
+watch(saved, () => { if (!d.value) return; try { localStorage.setItem(KEY(d.value.slug), JSON.stringify(saved)) } catch { /* ignore */ } }, { deep: true })
 
 const weeks = [1, 2, 3, 4, 5]
 const weekDays = computed(() => Array.from({ length: week.value === 5 ? 2 : 7 }, (_, i) => (week.value - 1) * 7 + i + 1))

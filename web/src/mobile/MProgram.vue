@@ -1,15 +1,19 @@
 <script setup>
-import { ref, computed, watchEffect } from 'vue'
+import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import MAppBar from './MAppBar.vue'
 import MSeg from './MSeg.vue'
 import NotFound from '../pages/NotFound.vue'
 import { programById, programDay, planById, meta, egp } from '../data.js'
 import { store, hasAccess, doneDays } from '../stores/app.js'
+import { applySeo } from '../seo.js'
 
 const route = useRoute()
 const p = computed(() => programById(route.params.id))
-watchEffect(() => { if (p.value) document.title = `${p.value.title} | فورمة` })
+watchEffect(() => {
+  if (!p.value) return
+  applySeo({ title: p.value.title, description: p.value.pitch || p.value.sub, path: `/programs/${p.value.id}`, image: p.value.img })
+})
 const plan = computed(() => p.value && planById(p.value.plan))
 const owned = computed(() => p.value && hasAccess(p.value.id))
 const done = computed(() => (p.value ? doneDays(p.value.id) : []))
@@ -24,12 +28,18 @@ const locked = (n) => !owned.value && n > meta.freeDays
 const weekCount = computed(() => (p.value ? Math.ceil(p.value.days / 7) : 0))
 const week = ref(1)
 const sel = ref(1)
-watchEffect(() => { if (p.value) { sel.value = nextDay.value; week.value = Math.ceil(nextDay.value / 7) } })
+watch(() => p.value?.id, () => { if (p.value) { sel.value = nextDay.value; week.value = Math.ceil(nextDay.value / 7) } }, { immediate: true })
 const weekOptions = computed(() => Array.from({ length: weekCount.value }, (_, i) => ({ id: i + 1, label: `أسبوع ${i + 1}` })))
 const weekDays = computed(() => {
   if (!p.value) return []
   const from = (week.value - 1) * 7 + 1
   return Array.from({ length: Math.min(7, p.value.days - from + 1) }, (_, i) => from + i)
+})
+const isRest = (n) => (p.value ? !!programDay(p.value, n).rest : false)
+const weekLoad = computed(() => {
+  if (!p.value) return null
+  const active = weekDays.value.map((n) => programDay(p.value, n)).find((d) => !d.rest && d.items?.[0])
+  return active?.items?.[0] ? { work: active.items[0].work, rest: active.items[0].rest } : null
 })
 function pickWeek(w) { week.value = w; sel.value = (w - 1) * 7 + 1 }
 const day = computed(() => (p.value ? programDay(p.value, sel.value) : null))
@@ -61,16 +71,16 @@ const buyLink = computed(() => (store.user ? `/checkout/${plan.value?.id}` : `/r
     <div class="weeks"><MSeg :model-value="week" :options="weekOptions" @update:model-value="pickWeek" /></div>
 
     <div class="m-pad">
-      <small class="muted wt">{{ weekTitle }} · <span class="num">{{ programDay(p, weekDays[0] || 1).items[0]?.work }}</span>ث شغل / <span class="num">{{ programDay(p, weekDays[0] || 1).items[0]?.rest }}</span>ث راحة</small>
+      <small class="muted wt">{{ weekTitle }}<template v-if="weekLoad"> · <span class="num">{{ weekLoad.work }}</span>ث شغل / <span class="num">{{ weekLoad.rest }}</span>ث راحة</template></small>
       <div class="days">
         <button
           v-for="n in weekDays" :key="n" class="d"
-          :class="{ done: done.includes(n), sel: sel === n, lock: locked(n), rest: n % 7 === 0 }"
+          :class="{ done: done.includes(n), sel: sel === n, lock: locked(n), rest: isRest(n) }"
           :aria-label="`اليوم ${n}`" @click="sel = n"
         >
-          <span v-if="locked(n) && !done.includes(n)" class="lk">🔒</span>
-          <span v-else-if="n % 7 === 0 && !done.includes(n)">😌</span>
-          <span v-else class="num">{{ n }}</span>
+          <span class="num">{{ n }}</span>
+          <i v-if="locked(n) && !done.includes(n)" class="dk" aria-hidden="true">🔒</i>
+          <i v-else-if="isRest(n) && !done.includes(n)" class="dk" aria-hidden="true">😌</i>
         </button>
       </div>
     </div>
@@ -112,7 +122,8 @@ const buyLink = computed(() => (store.user ? `/checkout/${plan.value?.id}` : `/r
 .weeks :deep(.mseg button) { padding-inline: 12px; }
 .wt { display: block; font-weight: 800; font-size: .8rem; margin-top: 12px; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
-.d { aspect-ratio: 1; border-radius: 12px; background: var(--surface-2); color: #8a8a8a; display: grid; place-items: center; font-size: 1.2rem; transition: transform .1s; }
+.d { position: relative; aspect-ratio: 1; border-radius: 13px; background: var(--m-card-2); border: 1px solid var(--m-hair); color: #9a9aa8; display: grid; place-items: center; font-size: 1.2rem; transition: transform .1s; }
+.dk { position: absolute; top: 2px; inset-inline-end: 3px; font-style: normal; font-size: .58rem; line-height: 1; }
 .d:active { transform: scale(.92); }
 .d.done { background: var(--orange); color: #0a0a0a; }
 .d.rest:not(.done) { background: #1d2a1d; font-size: .9rem; }

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { store } from '../stores/app.js'
+import { store, toast } from '../stores/app.js'
 import { starterDay, goals } from '../nutrition.js'
 import { dietBySlug } from '../diets/data.js'
 import DietPlanView from '../components/DietPlanView.vue'
@@ -10,6 +10,14 @@ const meals = computed(() => (c.value?.kcal ? starterDay(c.value.kcal) : []))
 const goal = computed(() => goals.find((g) => g.id === c.value?.input?.goal)?.label)
 const diet = computed(() => dietBySlug(c.value?.input?.diet))
 const name = computed(() => store.calc?.leadName || store.user?.name || '')
+
+function copyPlan() {
+  if (!c.value?.kcal) return
+  const head = diet.value?.noKcal
+    ? `نظامي في فورمة: ${diet.value.name}`
+    : `نظامي في فورمة (${diet.value?.name || 'فورمة المتوازن'}): ${c.value.kcal} سعرة · بروتين ${c.value.protein}جم · كارب ${c.value.carbs}جم · دهون ${c.value.fat}جم`
+  navigator.clipboard?.writeText(`${head}\n${location.origin}/free-plan`).then(() => toast('ملخص نظامك اتنسخ ✓'))
+}
 </script>
 
 <template>
@@ -46,7 +54,10 @@ const name = computed(() => store.calc?.leadName || store.user?.name || '')
       </section>
 
       </template>
-      <p class="wrap change"><RouterLink to="/calculator">غيّر النظام أو بياناتك ‹</RouterLink></p>
+      <div class="wrap change-row">
+        <RouterLink to="/calculator" class="change-link">غيّر النظام أو بياناتك ←</RouterLink>
+        <button type="button" class="btn btn-ghost btn-sm" @click="copyPlan">نسخ ملخص النظام</button>
+      </div>
       <section class="wrap tips">
         <p class="note">اشرب مية كتير، قلّل السكر والعصاير والمقليات. الأرقام تقريبية ومش بديل عن دكتور تغذية، ولو عندك سكر أو ضغط أو أي مشكلة صحية اكشف الأول.</p>
       </section>
@@ -90,8 +101,8 @@ const name = computed(() => store.calc?.leadName || store.user?.name || '')
 .meal li::before { content: '•'; color: var(--orange); font-weight: 900; }
 .tips { padding-top: 18px; }
 .tailored { padding-top: 24px; }
-.change { padding-top: 12px; font-weight: 800; }
-.change a { color: var(--orange); }
+.change-row { padding-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.change-link { color: var(--orange); font-weight: 800; }
 .up { padding-top: 40px; }
 .up-in { display: grid; gap: 18px; padding: 22px; border-radius: 20px; background: #111; border: 1px solid #222; align-items: center; }
 .up-in img { width: 140px; border-radius: 50%; border: 4px solid var(--orange); }
